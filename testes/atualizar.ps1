@@ -1,0 +1,22 @@
+# Confere a atualizacao de ponta a ponta, sem mouse nem teclado. -Instalador: instala e espera reabrir. -Botao: espera o aviso, le e aciona o botao.
+param([string]$Instalador, [string]$Botao, [string]$Espera, [string]$Foto)
+Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
+$exe = "$env:LOCALAPPDATA\Programs\Nanquim\Nanquim.exe"
+function Diz($q, $ok) { "$(if ($ok) { 'ok    ' } else { 'FALHOU' }) $q" }
+function Abertos { @(Get-Process Nanquim -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) }
+function Reabriu($antes, $versao) {
+  $t = [Diagnostics.Stopwatch]::StartNew()
+  while ($t.Elapsed.TotalSeconds -lt 90) { Start-Sleep -Milliseconds 500; $a = Abertos; if ($a.Count -ge 2 -and -not ($a | Where-Object { $antes -contains $_.Id })) { break } }
+  $v = (Get-Item $exe).VersionInfo.FileVersion; Diz "instalado $v, reaberto em $([int]$t.Elapsed.TotalSeconds) s, processos $((Abertos).Count)" ((Abertos).Count -ge 2 -and $v -like "$versao*")
+}
+if ($Instalador) { $antes = @(Abertos | ForEach-Object Id); Start-Process $Instalador '/S /ABRIR'; Reabriu $antes $Espera; exit }
+$A = [Windows.Automation.AutomationElement]; $C = [Windows.Automation.PropertyCondition]; $j = $null; $t = [Diagnostics.Stopwatch]::StartNew()
+while (-not $j -and $t.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 500; foreach ($p in Abertos) { foreach ($w in $A::RootElement.FindAll('Children', (New-Object $C($A::ProcessIdProperty, $p.Id)))) { if ($w.Current.Name -like 'Saiu o Nanquim*') { $j = $w } } } }
+Diz "aviso apareceu em $([int]$t.Elapsed.TotalSeconds) s" ([bool]$j); if (-not $j) { exit 1 }
+Start-Sleep 2; $j.FindAll('Descendants', (New-Object $C($A::ControlTypeProperty, [Windows.Automation.ControlType]::Text))) | ForEach-Object { '       ' + $_.Current.Name }
+if ($Foto) { $r = $j.Current.BoundingRectangle; $b = New-Object Drawing.Bitmap ([int]$r.Width), ([int]$r.Height); $z = [Drawing.Graphics]::FromImage($b); $z.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $b.Size); $b.Save($Foto); $z.Dispose(); $b.Dispose() }
+if (-not $Botao) { exit }
+$antes = @(Abertos | ForEach-Object Id)
+$j.FindFirst('Descendants', (New-Object $C($A::NameProperty, $Botao))).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+if ($Botao -like 'Instalar*') { Reabriu $antes $Espera }
+else { Start-Sleep 20; $ainda = $false; foreach ($p in Abertos) { foreach ($w in $A::RootElement.FindAll('Children', (New-Object $C($A::ProcessIdProperty, $p.Id)))) { if ($w.Current.Name -like 'Saiu o Nanquim*') { $ainda = $true } } }; Diz 'deixado para depois: sumiu e nao voltou em 20 s' (-not $ainda) }

@@ -1,0 +1,156 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.IO;
+using System.Windows.Media.Imaging;
+namespace Nanquim;
+
+record Jan(IntPtr H, string Titulo, AppRef App);
+
+/// <summary>Quem está aberto e quais apps existem.</summary>
+static class Janelas
+{
+    static readonly uint EuMesmo = (uint)Environment.ProcessId;
+    static readonly ConcurrentDictionary<IntPtr, (string exe, string id)> donos = new();
+
+    public static bool EhApp(IntPtr h)
+    {
+        if (!W.IsWindowVisible(h)) return false;
+        long ex = (long)W.GetWindowLongPtr(h, -20);
+        if ((ex & 0x80) != 0 || (ex & 0x08000000) != 0) return false;
+        if (W.GetWindow(h, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return false;
+        W.DwmGetWindowAttribute(h, 14, out int oculta, 4);
+        if (oculta != 0) return false;
+        W.GetWindowThreadProcessId(h, out var pid);
+        if (pid == EuMesmo) return false;
+        return W.Titulo(h) != "" && W.Classe(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow");
+    }
+
+    public static List<Jan> Listar()
+    {
+        var l = new List<Jan>();
+        W.EnumWindows((h, _) => { if (EhApp(h)) l.Add(new(h, W.Titulo(h), Resolver(h))); return true; }, IntPtr.Zero);
+        foreach (var h in donos.Keys) if (!W.IsWindow(h)) donos.TryRemove(h, out _);
+        return l;
+    }
+
+    static AppRef Resolver(IntPtr h)
+    {
+        var (exe, id) = donos.GetOrAdd(h, W.Processo);
+        var cat = Catalogo.Apps;
+        if (id != null && cat.FirstOrDefault(a => a.Id == id) is { } porId) return porId;
+        if (exe == null) return new(W.Titulo(h), "janela:" + h, null);
+        bool Mesmo(AppRef a) => string.Equals(a.Exe, exe, StringComparison.OrdinalIgnoreCase);
+        return Config.Atual.Fixados?.FirstOrDefault(Mesmo) ?? cat.FirstOrDefault(Mesmo) ?? new(Catalogo.NomeDoExe(exe), exe, exe);
+    }
+}
+
+static class Catalogo
+{
+    public static volatile IReadOnlyList<AppRef> Apps = [];
+    static readonly ConcurrentDictionary<string, BitmapSource> icones = new();
+    static readonly ConcurrentDictionary<string, string> nomes = new();
+    static readonly BlockingCollection<Action> fila = [];
+    static DateTime lido;
+
+    static Catalogo()
+    {
+        var t = new Thread(() => { foreach (var a in fila.GetConsumingEnumerable()) try { a(); } catch (Exception e) { Registro.Erro("catálogo", e); } }) { IsBackground = true, Name = "catalogo" };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+    }
+
+    public static string NomeDoExe(string exe) => nomes.GetOrAdd(exe, e =>
+    {
+        try { return FileVersionInfo.GetVersionInfo(e).FileDescription is { Length: > 0 } d ? d.Trim() : Path.GetFileNameWithoutExtension(e); }
+        catch (IOException) { return Path.GetFileNameWithoutExtension(e); }
+    });
+
+    public static void Atualizar(Action pronto = null)
+    {
+        if (DateTime.Now - lido < TimeSpan.FromMinutes(3)) return;
+        lido = DateTime.Now;
+        fila.Add(() =>
+        {
+            dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+            var l = new List<AppRef>();
+            foreach (var it in sh.NameSpace("shell:AppsFolder").Items())
+            {
+                string id = it.Path, nome = it.Name, exe = it.ExtendedProperty("System.Link.TargetParsingPath") as string;
+                if (id == Explorador) exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                if (id.StartsWith("http") || (exe != null && !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !id.Contains('!'))) continue;
+                if (nome.Contains("ninstall") || nome.Contains("esinstalar")) continue;
+                l.Add(new(nome, id, exe));
+            }
+            Apps = l.OrderBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (Config.Atual.Fixados == null) Config.Atual.Fixados = FixadosDoWindows(sh);
+            if (pronto != null) App.Ui(pronto);
+        });
+    }
+
+    const string Explorador = "Microsoft.Windows.Explorer";
+
+    /// <summary>Posição de um nome na lista de fixados que o Windows guarda no registro. Só leitura.</summary>
+    public static int Onde(byte[] lista, string nome) => lista.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes(nome));
+
+    /// <summary>Programas comuns vêm dos atalhos; os da loja só existem no registro, que também dá a ordem.</summary>
+    static List<AppRef> FixadosDoWindows(dynamic sh)
+    {
+        var pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+        using var chave = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband");
+        var lista = chave?.GetValue("Favorites") as byte[] ?? [];
+        var l = new List<(int pos, AppRef app)>();
+        void Por(int pos, AppRef a) { if (!l.Any(x => x.app.Id == a.Id)) l.Add((pos < 0 ? int.MaxValue : pos, a)); }
+        foreach (var a in Apps)
+            if ((a.Id.Contains('!') || a.Id == Explorador) && Onde(lista, a.Id) is >= 0 and var pos) Por(pos, a);
+        if (Directory.Exists(pasta))
+            foreach (var it in sh.NameSpace(pasta).Items())
+            {
+                if (!it.IsLink) continue;
+                string alvo = it.GetLink.Path, nome = it.Name, arq = Path.GetFileName((string)it.Path);
+                if (string.IsNullOrEmpty(alvo) || !File.Exists(alvo)) continue;
+                var a = Apps.FirstOrDefault(x => string.Equals(x.Exe, alvo, StringComparison.OrdinalIgnoreCase)) ?? new AppRef(nome, alvo, alvo);
+                Por(Onde(lista, arq), a with { Nome = nome });
+            }
+        return l.OrderBy(x => x.pos).Select(x => x.app).ToList();
+    }
+
+    public static void Icone(AppRef a, Action<BitmapSource> usar)
+    {
+        if (icones.TryGetValue(a.Id, out var b)) { usar(b); return; }
+        fila.Add(() =>
+        {
+            var i = Icones.Recortar(Cheio(W.Icone(a.Id == a.Exe ? a.Exe : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null) ?? Inicial(a.Nome));
+            icones[a.Id] = i;
+            App.Ui(() => usar(i));
+        });
+    }
+
+    /// <summary>Alguns apps entregam um ícone todo transparente: vale como não ter.</summary>
+    static BitmapSource Cheio(BitmapSource b)
+    {
+        if (b == null) return null;
+        var p = new byte[b.PixelWidth * b.PixelHeight * 4]; b.CopyPixels(p, b.PixelWidth * 4, 0);
+        for (int i = 3; i < p.Length; i += 4) if (p[i] > 24) return b;
+        return null;
+    }
+    static BitmapSource Inicial(string nome)
+    {
+        var dv = new System.Windows.Media.DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRoundedRectangle(T.Tinta(Primitivo.Grafite), null, new(6, 6, 84, 84), 20, 20);
+            var t = new System.Windows.Media.FormattedText(nome[..1].ToUpper(), System.Globalization.CultureInfo.CurrentCulture, System.Windows.FlowDirection.LeftToRight, new("Segoe UI Semibold"), 48, System.Windows.Media.Brushes.White, 1);
+            dc.DrawText(t, new(48 - t.Width / 2, 48 - t.Height / 2));
+        }
+        var b = new System.Windows.Media.Imaging.RenderTargetBitmap(96, 96, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(dv); b.Freeze();
+        return b;
+    }
+
+    public static void Abrir(AppRef a)
+    {
+        Config.Atual.Usos[a.Id] = Config.Atual.Usos.GetValueOrDefault(a.Id) + 1;
+        App.Tentar("abrir " + a.Nome, () => Process.Start(a.Id == a.Exe
+            ? new ProcessStartInfo(a.Exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(a.Exe) }
+            : new ProcessStartInfo("explorer.exe", @"shell:AppsFolder\" + a.Id))?.Dispose());
+    }
+}
