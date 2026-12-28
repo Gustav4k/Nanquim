@@ -163,7 +163,7 @@ class Gota : Window
     /// <summary>Espia o mouse 16 vezes por segundo; a gota não precisa de gancho nenhum.</summary>
     void Olhar()
     {
-        if (escondida || !W.GetCursorPos(out var p)) return;
+        if (escondida || arrasta != null || !W.GetCursorPos(out var p)) return;
         if (estado == Estado.Aberta) return;
         double dx = Math.Abs(p.X - Cx) / T.Dpi - w / 2, dy = Th - Pe - h - p.Y / T.Dpi; bool chama = DateTime.Now < chamando;
         if (estado == Estado.Repouso) { if (chama || dx < 14 && dy < 8 && p.Y <= Th * T.Dpi) Ir(Estado.Doca); return; }
@@ -250,6 +250,7 @@ class Gota : Window
 
     public void Atualizar()
     {
+        if (arrasta != null) return; // ao soltar, atualiza
         var jans = Janelas.Listar();
         var alvo = new List<(AppRef app, List<Jan> j)>();
         foreach (var f in Config.Atual.Fixados ?? []) alvo.Add((f, []));
@@ -262,6 +263,8 @@ class Gota : Window
         // Quem já estava aberto mantém o lugar; EnumWindows devolve por ordem de uso.
         int fix = Config.Atual.Fixados?.Count ?? 0;
         alvo = [.. alvo.Take(fix), .. alvo.Skip(fix).OrderBy(x => { int i = itens.FindIndex(y => y.App.Id == x.app.Id); return i < 0 ? 999 : i; })];
+        // E quem a pessoa pôs num lugar volta para ele, mesmo depois de fechar.
+        var ordem = Config.Atual.Ordem; alvo = [.. alvo.OrderBy(x => { int i = ordem.IndexOf(x.app.Id); return i < 0 ? int.MaxValue : i; })];
 
         foreach (var velho in itens.Where(i => alvo.All(a => a.app.Id != i.App.Id)).ToList())
         {
@@ -291,6 +294,58 @@ class Gota : Window
 
     // Quem mudou de lugar desliza a partir do lugar antigo.
     static void Deslizar(Item it, int casas) => it.Caixa.Mexer().t.Anima(TranslateTransform.XProperty, 0, T.Longo, U.Mola, casas * (T.PecaAltura + T.Vao));
+
+    // ---------- Arrastar para mudar de lugar ----------
+    Item arrasta; double pego; const double Passo = T.PecaAltura + T.Vao;
+    void Levar(Item it, double x)
+    {
+        double dx = x - pego;
+        if (arrasta == null)
+        {
+            if (Math.Abs(dx) < 7) return; // mão tremida ainda é clique
+            arrasta = it; previa.Sumir(); abrirPrevia.Stop(); Panel.SetZIndex(it.Caixa, 1);
+        }
+        while (Math.Abs(dx) > Passo * .6 && Trocar(it, Math.Sign(dx))) { pego += Math.Sign(dx) * Passo; dx = x - pego; Levantar(it); }
+        var t = it.Caixa.Mexer().t; t.BeginAnimation(TranslateTransform.XProperty, null); t.X = Math.Clamp(dx, -Passo * .6, Passo * .6);
+        alvoOnde = Centro(it) - Width / 2; Acordar();
+    }
+
+    // Quem sai e volta para a árvore é o vizinho: o arrastado não pode perder o mouse.
+    bool Trocar(Item it, int lado)
+    {
+        int i = itens.IndexOf(it), k = i + lado; if (i < 0 || k < 0 || k >= itens.Count) return false;
+        var v = itens[k]; (itens[i], itens[k]) = (v, it);
+        doca.Children.Remove(v.Caixa); doca.Children.Insert(doca.Children.IndexOf(it.Caixa) + (lado < 0 ? 1 : 0), v.Caixa); Deslizar(v, lado);
+        return true;
+    }
+
+    void Soltar()
+    {
+        if (arrasta is not { } it) return;
+        arrasta = null; Panel.SetZIndex(it.Caixa, 0); var t = it.Caixa.Mexer().t; t.Anima(TranslateTransform.XProperty, 0, T.Medio, U.Mola, t.X); it.Img.Gelatina();
+        Guardar();
+    }
+    void Guardar() { Config.Atual.Ordem = Juntar(Config.Atual.Ordem, [.. itens.Select(i => i.App.Id)]); Config.Salvar(); Atualizar(); }
+
+    /// <summary>A ordem à vista manda; quem está fechado continua logo depois do vizinho que tinha.</summary>
+    public static List<string> Juntar(List<string> antes, List<string> vista)
+    {
+        var l = new List<string>(vista); antes = antes.FindAll(a => l.Contains(a) || !a.StartsWith("janela:"));
+        for (int i = 0; i < antes.Count; i++) if (!l.Contains(antes[i])) l.Insert(i == 0 ? 0 : l.IndexOf(antes[i - 1]) + 1, antes[i]);
+        return l;
+    }
+
+    /// <summary>Só para desenvolvimento: arrasta o primeiro ícone três casas e volta uma, sem mouse.</summary>
+    public string ProvaDeArrasto(Action noMeio)
+    {
+        var it = itens[0]; string A() => string.Join("|", itens.Select(i => i.App.Id)); var ids = itens.Select(i => i.App.Id).ToList();
+        pego = 0; Levar(it, 4); if (arrasta != null) return "FALHA: tremida virou arrasto";
+        for (double x = 8; x <= Passo * 3 + 6; x += 6) Levar(it, x);
+        noMeio(); for (double x = Passo * 3; x >= Passo * 2; x -= 6) Levar(it, x);
+        Soltar(); ids.Insert(3, ids[0]); ids.RemoveAt(0); // três para a frente menos a que voltou
+        bool ok = A() == string.Join("|", ids) && Config.Atual.Ordem.Where(ids.Contains).SequenceEqual(ids) && doca.Children.Cast<UIElement>().SequenceEqual(itens.Select(i => i.Caixa));
+        return ok ? "ok" : "FALHA: " + A();
+    }
 
     // Janela nova: o contorno sai do ícone e vira a janela. Janela fechada: o contorno encolhe e some.
     readonly Dictionary<IntPtr, RECT> lugares = []; bool primeira = true;
@@ -356,6 +411,10 @@ class Gota : Window
         it.Peca.MouseEnter += (_, _) => { sobre = it; Levantar(it); Tingir(it, true); if (previa.IsVisible && it.Jans.Count > 0) previa.Mostrar(it.App, it.Jans, Centro(it)); else { previa.Sumir(); abrirPrevia.Stop(); abrirPrevia.Start(); } };
         it.Peca.MouseLeave += (_, _) => { sobre = null; Levantar(null); Tingir(it, it.Pisca || it.Jans.Any(j => j.H == ultimaFrente)); abrirPrevia.Stop(); previa.SumirLogo(); };
         it.Peca.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) { Pular(it); Catalogo.Abrir(it.App); } };
+        it.Peca.PreviewMouseLeftButtonDown += (_, e) => pego = e.GetPosition(doca).X;
+        it.Peca.PreviewMouseMove += (_, e) => { if (it.Peca.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed) Levar(it, e.GetPosition(doca).X); };
+        it.Peca.PreviewMouseLeftButtonUp += (_, e) => { if (arrasta == it) { e.Handled = true; it.Peca.ReleaseMouseCapture(); Soltar(); } }; // soltar não é clicar
+        it.Peca.LostMouseCapture += (_, _) => { if (arrasta == it) Soltar(); };
         it.Peca.ContextMenuOpening += (_, _) => { previa.Sumir(); it.Peca.ContextMenu = MenuDe(it); };
         it.Peca.ContextMenu = new ContextMenu();
         return it;
@@ -415,10 +474,11 @@ class Gota : Window
         if (n < 0) { if (!it.App.Id.StartsWith("janela:")) l.Add(("Fixar na barra", () => { f.Add(it.App); Fim(); })); }
         else
         {
-            if (n > 0) l.Add(("Mover para a esquerda", () => { (f[n], f[n - 1]) = (f[n - 1], f[n]); Fim(); }));
-            if (n < f.Count - 1) l.Add(("Mover para a direita", () => { (f[n], f[n + 1]) = (f[n + 1], f[n]); Fim(); }));
             l.Add(("Desafixar", () => { f.RemoveAt(n); Fim(); }));
         }
+        int lugar = itens.IndexOf(it);
+        if (lugar > 0) l.Add(("Mover para a esquerda", () => { Trocar(it, -1); Guardar(); }));
+        if (lugar < itens.Count - 1) l.Add(("Mover para a direita", () => { Trocar(it, 1); Guardar(); }));
         if (it.Jans.Count > 0) l.Add((it.Jans.Count == 1 ? "Fechar" : "Fechar todas", () => { foreach (var j in it.Jans) W.PostMessage(j.H, 0x10, 0, 0); }));
         return U.Menu([.. l]);
     }

@@ -257,7 +257,7 @@ static class Retratos
             Depois(2.5, () => { Foto("1-repouso"); pior = 0; g.Mostrar(Gota.Estado.Doca);
             Depois(.09, () => { Foto("2a-escorrendo");
             Depois(1.6, () => { Registro.Nota($"{tema}: abrir a doca {pior} ms"); pior = 0; g.Destacar(3);
-            Depois(1.0, () => { Foto("2-doca"); g.Destacar(-1); g.Abrir("apps");
+            Depois(1.0, () => { Foto("2-doca"); Registro.Nota($"{tema}: arrastar {g.ProvaDeArrasto(() => { g.UpdateLayout(); Foto("2b-arrastando"); })}"); g.Destacar(-1); g.Abrir("apps");
             Depois(.12, () => { Foto("3a-crescendo");
             Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
             Depois(2.0, () => { Registro.Nota($"{tema}: abrir agora {pior} ms"); Foto("4-agora"); Rolagem("agora"); pior = 0; Depois(1, () => { g.Abrir("ajustes");
@@ -361,6 +361,7 @@ static class Autoteste
         Ok(Apps.Nota("Visual Studio Code", "code") > Apps.Nota("Barcode", "code"), "busca: começo de palavra vence meio");
         Ok(Apps.Nota("Configurações", "configuracoes") > 0, "busca ignora acento");
         Ok(Apps.Nota("Brave", "xyz") == 0, "busca não inventa resultado");
+        Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
         const string Pub = "{\"tag_name\":\"v9.1.0\",\"body\":\"- solto\\r\\n## Correções\\r\\n- **um** [bug](http://x)\",\"assets\":[{\"name\":\"N.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"" + Atualizacao.Repo + "/releases/download/v9.1.0/N.exe\"}]}";
         var ver = Versao.Ler(Pub);
         Ok(ver is { Bytes: 5, Sha: "AB" } && ver.Numero > Atualizacao.Minha && ver.Novo is ["solto"] && ver.Consertos is ["um bug"], "atualização: lê versão, novidades e correções");

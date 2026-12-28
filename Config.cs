@@ -22,6 +22,7 @@ class Config
     public string Nota { get; set; } = "";
     public string AdiadaVersao { get; set; } = ""; public DateTime AdiadaAte { get; set; }
     public List<AppRef> Fixados { get; set; }
+    public List<string> Ordem { get; set; } = []; // lugar de cada app na barra, fixado ou não
     public Dictionary<string, int> Usos { get; set; } = [];
 
     public static readonly string Pasta = Environment.GetEnvironmentVariable("NANQUIM_DADOS")
