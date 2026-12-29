@@ -14,6 +14,7 @@ O servidor do GitHub não tem a barra do Windows 11, monitor nem alguém usando.
 | `retratos.sh` | Fotos de tudo nos temas, rolagem, altura da barra e arrasto | É preciso olhar as fotos |
 | `atualizar.ps1` | Aviso, adiar, instalar e troca de todos os arquivos | Instala no PC |
 | `aovivo.ps1` | O app ligado: minimizar, páginas, tema | É preciso olhar as fotos |
+| `desinstalar.ps1` | Desinstalar não deixa nada além dos ajustes | Instala e desinstala no PC |
 | `arrastar.ps1`, `lista.ps1` | Arrastar apps e clicar nos apps escondidos | Usam o mouse de verdade |
 | `memoria.ps1`, `mapa.ps1` | Memória em uso | O número depende do PC |
 
