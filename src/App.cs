@@ -34,6 +34,7 @@ class App : Application
             case "--bandeja": return Retratos.Bandejas(args.ElementAtOrDefault(1));
             case "--aviso": return Retratos.Aviso(args[1], args[2], int.Parse(args.ElementAtOrDefault(3) ?? "0"));
             case "--proprios": return Retratos.Proprios(args[1], args[2..]);
+            case "--opcoes": return Retratos.Opcoes(args[1], args.ElementAtOrDefault(2));
             case "--icones": return Retratos.Folha(args[1]);
             case "--gif": return Retratos.Gif(args[1]);
             case "--mar": return Retratos.Tinta(args[1]);

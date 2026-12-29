@@ -1,0 +1,9 @@
+# Escolhe "Abrir local do arquivo" e "Desinstalar" do Nanquim pelo caminho do botao direito, diz que janela abriu e a fecha. Nao confirma nada.
+Add-Type 'using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices; public static class O { delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(E e, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); public static Dictionary<long, string> V() { var d = new Dictionary<long, string>(); EnumWindows((h, _) => { var s = new StringBuilder(200); if (IsWindowVisible(h) && GetWindowTextW(h, s, 200) > 0) { var c = new StringBuilder(90); GetClassNameW(h, c, 90); d[(long)h] = c + " " + s; } return true; }, IntPtr.Zero); return d; } }'
+$exe = (Get-ChildItem (Join-Path (Split-Path $PSScriptRoot) 'bin\Release') -Recurse -Filter Nanquim.exe | Select-Object -First 1).FullName
+foreach ($o in 'Abrir local do arquivo', 'Desinstalar') {
+  $a = [O]::V(); $p = Start-Process $exe "--opcoes Nanquim `"$o`"" -PassThru; Start-Sleep 7; $n = @([O]::V().GetEnumerator() | Where-Object { -not $a.ContainsKey($_.Key) })
+  "$(if ($n) { 'ok    ' } else { 'FALHOU' }) $o -> $(($n | ForEach-Object Value) -join ' ; ')"
+  $n | Where-Object { $_.Value -match '^(CabinetWClass|#32770|ApplicationFrameWindow)' } | ForEach-Object { [O]::PostMessageW([IntPtr]$_.Key, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
+}
+"       Nanquim continua instalado: $(Test-Path "$env:LOCALAPPDATA\Programs\Nanquim\Nanquim.exe")"

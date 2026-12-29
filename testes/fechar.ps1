@@ -52,4 +52,14 @@ try {
   $x, $y = Meio (Icone 'Pergunta'); Ir $x $y; if ([M]::GetForegroundWindow() -ne $j) { Clica; Start-Sleep 1 }; Clica; Start-Sleep 2; Diz 'pergunta: minimizou' ([M]::IsIconic($j)); Fora
   FecharNoX 'Pergunta'; Start-Sleep 3
   $s = [M]::FindWindow([NullString]::Value, 'Salvar do teste'); Diz 'pergunta: apareceu' ($s -ne [IntPtr]::Zero); Diz 'pergunta: janela restaurada e pergunta na frente' (-not [M]::IsIconic($j) -and [M]::GetForegroundWindow() -eq $s)
+  $perg.Kill(); Fora
+  # Botao direito num app da lista: as opcoes do Windows.
+  $c = New-Object Windows.Automation.AndCondition((New-Object $P($A::ProcessIdProperty, $g.Current.ProcessId)), (New-Object $P($A::ControlTypeProperty, [Windows.Automation.ControlType]::Window)))
+  Ir ($tela.Width / 2) ($tela.Height - 4); Start-Sleep -Milliseconds 1200; $x, $y = Meio @($g.FindAll('Descendants', $botao) | Where-Object { $_.Current.Name -eq 'Abrir apps' })[0]; Ir $x $y; Clica; Start-Sleep 2
+  $cel = @($g.FindAll('Descendants', $botao) | Where-Object { $_.Current.BoundingRectangle.Width -gt 80 -and $_.Current.BoundingRectangle.Height -gt 80 })[2]; $x, $y = Meio $cel
+  Ir $x $y; [M]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [M]::mouse_event(16, 0, 0, 0, 0); Start-Sleep -Milliseconds 1800
+  $itens = @($A::RootElement.FindAll('Descendants', (New-Object Windows.Automation.AndCondition((New-Object $P($A::ProcessIdProperty, $g.Current.ProcessId)), (New-Object $P($A::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem))))) | ForEach-Object { $_.Current.Name })
+  $b = New-Object Drawing.Bitmap 1000, 700; $d2 = [Drawing.Graphics]::FromImage($b); $d2.CopyFromScreen([int]($tela.Width / 2 - 500), [int]($tela.Height - 700), 0, 0, $b.Size); $b.Save("$d\menu.png"); $d2.Dispose()
+  "       $($cel.Current.Name): $($itens -join ' | ')"; Diz 'botao direito mostra as opcoes do Windows' ($itens -contains 'Abrir' -and $itens.Count -ge 4)
+  [M]::keybd_event(0x1B, 0, 0, [IntPtr]::Zero); [M]::keybd_event(0x1B, 0, 2, [IntPtr]::Zero); Start-Sleep -Milliseconds 400; [M]::keybd_event(0x1B, 0, 0, [IntPtr]::Zero); [M]::keybd_event(0x1B, 0, 2, [IntPtr]::Zero)
 } finally { if (-not $perg.HasExited) { $perg.Kill() }; [M]::SetCursorPos($ini.X, $ini.Y) | Out-Null }

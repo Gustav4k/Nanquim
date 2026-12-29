@@ -20,10 +20,14 @@ static class Janelas
         if (W.GetWindow(h, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return false;
         W.DwmGetWindowAttribute(h, 14, out int oculta, 4);
         if (oculta != 0) return false;
+        W.GetWindowRect(h, out var r); if (Flutua((long)W.GetWindowLongPtr(h, -16), ex, r, W.Monitor(h).Tela)) return false;
         W.GetWindowThreadProcessId(h, out var pid);
         if (pid == EuMesmo) return false;
         return W.Titulo(h) != "" && W.Classe(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow");
     }
+
+    /// <summary>Miniplayer e afins: por cima de tudo, sem título nem botão de minimizar. O app pede ao Windows para ficar fora da barra, mas esse pedido só o Explorer conhece. Jogo sem borda cobre a tela e continua valendo.</summary>
+    public static bool Flutua(long estilo, long ex, RECT r, RECT tela) => (ex & 0x8) != 0 && (ex & 0x40000) == 0 && (estilo & 0xCA0000) == 0 && !(r.L <= tela.L && r.T <= tela.T && r.R >= tela.R && r.B >= tela.B);
 
     public static List<Jan> Listar()
     {
@@ -166,6 +170,24 @@ static class Catalogo
         }
         var b = new System.Windows.Media.Imaging.RenderTargetBitmap(96, 96, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(dv); b.Freeze();
         return b;
+    }
+
+    // ---------- As opções que o Windows dá para o app ----------
+    // Fio próprio: a fila dos ícones pode estar cheia, e algumas opções seguram o fio com uma pergunta.
+    static void Sta(string oque, Action a) { var t = new Thread(() => App.Tentar(oque, a)) { IsBackground = true, Name = "opcoes" }; t.SetApartmentState(ApartmentState.STA); t.Start(); }
+    static IEnumerable<(string nome, dynamic v)> Verbos(AppRef a)
+    {
+        dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")), it = sh.NameSpace("shell:AppsFolder").ParseName(a.Id); if (it == null) yield break;
+        foreach (var v in it.Verbs()) if (((string)v.Name)?.Replace("&", "") is { Length: > 0 } n) yield return (n, v);
+    }
+    /// <summary>Abrir e fixar na barra são nossos. Desinstalar vai por último, longe do clique apressado.</summary>
+    public static List<string> Opcoes(AppRef a) => [.. Verbos(a).Select(x => x.nome).Where(n => n is not ("Abrir" or "Open") && !n.Contains("barra de tarefas") && !n.Contains("taskbar")).Distinct().OrderBy(n => n is "Desinstalar" or "Uninstall")];
+    public static void Opcoes(AppRef a, Action<List<string>> usar) => Sta("opções de " + a.Nome, () => { List<string> l = []; App.Tentar("opções", () => l = Opcoes(a)); App.Ui(() => usar(l)); });
+    public static void Fazer(AppRef a, string nome) => Sta(nome + " " + a.Nome, () => Ja(a, nome));
+    public static void Ja(AppRef a, string nome)
+    {
+        lido = default; // desinstalou: a próxima abertura lê os apps de novo
+        foreach (var (n, v) in Verbos(a)) if (n == nome) { v.DoIt(); Thread.CurrentThread.Join(5000); return; } // o Windows termina o serviço neste fio
     }
 
     public static void Abrir(AppRef a)

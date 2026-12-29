@@ -79,6 +79,15 @@ static class Retratos
         app.Run(); return 0;
     }
 
+    /// <summary>As opções do botão direito de um app, e quanto demoram. Com o nome de uma delas, faz.</summary>
+    public static int Opcoes(string nome, string fazer)
+    {
+        Autoteste.Console_(); dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); AppRef a = null;
+        foreach (var it in sh.NameSpace("shell:AppsFolder").Items()) if ((string)it.Name == nome) { a = new(nome, (string)it.Path, null); break; }
+        if (a == null) { Console.WriteLine("não achei " + nome); return 1; }
+        var r = Stopwatch.StartNew(); var l = Catalogo.Opcoes(a); Console.WriteLine($"{nome}, {r.ElapsedMilliseconds} ms: {string.Join(" | ", l)}"); if (fazer != null) Catalogo.Ja(a, fazer); return 0;
+    }
+
     /// <summary>Como ficam na barra os apps feitos em Electron: os instalados com o logo no arquivo e os exes dados.</summary>
     public static int Proprios(string arq, string[] exes)
     {
@@ -183,6 +192,7 @@ static class Retratos
 static class Autoteste
 {
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool AttachConsole(int p);
+    public static void Console_() => AttachConsole(-1);
     public static int Rodar()
     {
         AttachConsole(-1);
@@ -206,6 +216,9 @@ static class Autoteste
         Ok(Apps.Nota("Visual Studio Code", "code") > Apps.Nota("Barcode", "code"), "busca: começo de palavra vence meio");
         Ok(Apps.Nota("Configurações", "configuracoes") > 0, "busca ignora acento");
         Ok(Apps.Nota("Brave", "xyz") == 0, "busca não inventa resultado");
+        RECT tela = new(0, 0, 1920, 1080), canto = new(1550, 240, 1770, 520);
+        Ok(Janelas.Flutua(0x14000000, 0x280008, canto, tela), "barra: miniplayer não conta como janela");
+        Ok(!Janelas.Flutua(0x14C70000, 0x200108, canto, tela) && !Janelas.Flutua(0x14000000, 0x200100, canto, tela) && !Janelas.Flutua(0x14000000, 0x8, tela, tela), "barra: app sempre por cima, janela sem borda e jogo em tela cheia contam");
         Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
         Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");
         Ok(Proprio.Projeto(@"C:\P\Nyx\node_modules\electron\dist\electron.exe") == @"C:\P\Nyx" && Proprio.Projeto(@"C:\P\Nyx.exe") == null, "ícone próprio: acha o projeto");

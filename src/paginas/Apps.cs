@@ -101,7 +101,7 @@ class Apps : Pagina
         // A mesma lista de antes não é refeita: abrir de novo sai na hora.
         var chave = q + "|" + string.Join('|', l.Select(a => a.Id)); if (chave == listada && pecas.Count > 0) { Marcar(q == "" ? -1 : 0); return; }
         listada = chave; grade.Children.Clear(); pecas.Clear();
-        foreach (var a in q == "" ? l : l.Take(36)) Por(Peca(a), () => { Fechar(); Catalogo.Abrir(a); });
+        foreach (var a in q == "" ? l : l.Take(36)) Por(Peca(a), () => { Fechar(); Catalogo.Abrir(a); }, a);
         if (q != "") Por(Celula(U.Ico("\uE721", 28, T.Texto), "Buscar na web"), () => { Fechar(); Process.Start(new ProcessStartInfo("https://www.google.com/search?q=" + System.Uri.EscapeDataString(q)) { UseShellExecute = true }); });
         Marcar(q == "" ? -1 : 0);
     }
@@ -119,14 +119,24 @@ class Apps : Pagina
         ico.Height = 38;
         return (U.Coluna(4, ico, t), nome);
     }
-    void Por((UIElement e, string nome) c, Action abrir)
+    void Por((UIElement e, string nome) c, Action abrir, AppRef app = null)
     {
         var p = new Peca(c.e, c.nome, abrir) { Width = T.Celula, Height = T.Celula, Margin = new(0, 0, T.Vao, T.Vao), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = c.nome };
         // O ícone escolhido salta para fora enquanto o lançador fecha.
         p.Click += (_, _) => { if (c.e is Panel x && x.Children[0] is { } i) { var (s, _) = i.Mexer(); s.Anima(ScaleTransform.ScaleXProperty, 1.9, T.Medio); s.Anima(ScaleTransform.ScaleYProperty, 1.9, T.Medio); i.Anima(OpacityProperty, 0, T.Medio); } };
         p.MouseEnter += (_, _) => { if (c.e is Panel x) x.Children[0].Gelatina(); };
+        if (app != null) p.ContextMenuOpening += (_, e) => { e.Handled = true; Opcoes(p, app, abrir); };
+        if (app != null) p.ContextMenu = new ContextMenu(); // sem um próprio, o botão direito abriria o da gota
         grade.Children.Add(p); pecas.Add((p, abrir));
     }
+
+    // O que o Windows oferece para este app, com o nosso jeito de abrir e de fixar.
+    static void Opcoes(Peca p, AppRef a, Action abrir) => Catalogo.Opcoes(a, l =>
+    {
+        if (!p.IsVisible) return;
+        var m = U.Menu([("Abrir", abrir), App.Gota.Fixacao(a), .. l.Select(n => (n, (Action)(() => { Fechar(); Catalogo.Fazer(a, n); })))]);
+        m.PlacementTarget = p; if (!p.IsMouseOver) m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true;
+    });
 
     void Marcar(int i)
     {

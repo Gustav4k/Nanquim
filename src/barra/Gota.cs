@@ -465,19 +465,18 @@ class Gota : Window
         if (Alvo(h) is not { } r || !Sopro.Tocar(h, r, true, Config.Atual.Efeito, Ja)) Ja();
     }
 
+    public (string, Action) Fixacao(AppRef a)
+    {
+        var f = Config.Atual.Fixados ??= []; bool tem = f.Any(x => x.Id == a.Id);
+        return (tem ? "Desafixar da barra" : "Fixar na barra", () => { f.RemoveAll(x => x.Id == a.Id); if (!tem) f.Add(a); Config.Salvar(); Atualizar(); });
+    }
+
     ContextMenu MenuDe(Item it)
     {
         var l = new List<(string, Action)>();
         foreach (var j in it.Jans) l.Add((j.Titulo, () => Ativar(j.H)));
         l.Add((it.Jans.Count > 0 ? "Nova janela" : "Abrir", () => { Pular(it); Catalogo.Abrir(it.App); }));
-        var f = Config.Atual.Fixados ??= [];
-        int n = f.FindIndex(a => a.Id == it.App.Id);
-        void Fim() { Config.Salvar(); Atualizar(); }
-        if (n < 0) { if (!it.App.Id.StartsWith("janela:")) l.Add(("Fixar na barra", () => { f.Add(it.App); Fim(); })); }
-        else
-        {
-            l.Add(("Desafixar", () => { f.RemoveAt(n); Fim(); }));
-        }
+        if (!it.App.Id.StartsWith("janela:")) l.Add(Fixacao(it.App));
         int lugar = itens.IndexOf(it);
         if (lugar > 0) l.Add(("Mover para a esquerda", () => { Trocar(it, -1); Guardar(); }));
         if (lugar < itens.Count - 1) l.Add(("Mover para a direita", () => { Trocar(it, 1); Guardar(); }));
