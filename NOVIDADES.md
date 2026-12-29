@@ -1,3 +1,8 @@
+# 2.1.2
+
+## Correções
+- A atualização espera o Nanquim fechar por completo; antes, às vezes, só parte dos arquivos era trocada
+
 # 2.1.1
 
 ## Novidades

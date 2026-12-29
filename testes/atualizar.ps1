@@ -8,6 +8,10 @@ function Reabriu($antes, $versao) {
   $t = [Diagnostics.Stopwatch]::StartNew()
   while ($t.Elapsed.TotalSeconds -lt 90) { Start-Sleep -Milliseconds 500; $a = Abertos; if ($a.Count -ge 2 -and -not ($a | Where-Object { $antes -contains $_.Id })) { break } }
   $v = (Get-Item $exe).VersionInfo.FileVersion; Diz "instalado $v, reaberto em $([int]$t.Elapsed.TotalSeconds) s, processos $((Abertos).Count)" ((Abertos).Count -ge 2 -and $v -like "$versao*")
+  # Troca pela metade ja aconteceu: confere arquivo por arquivo contra o que foi publicado.
+  $p = Join-Path (Split-Path $PSScriptRoot) 'publicado'; $d = Split-Path $exe
+  $dif = @(Get-ChildItem $p -Recurse -File | Where-Object { $i = Get-Item (Join-Path $d $_.FullName.Substring($p.Length + 1)) -ErrorAction SilentlyContinue; -not $i -or $i.Length -ne $_.Length -or [Math]::Abs(($i.LastWriteTime - $_.LastWriteTime).TotalSeconds) -gt 3 })
+  Diz "todos os arquivos trocados ($($dif.Count) diferentes) $(@($dif | Select-Object -First 4 | ForEach-Object Name) -join ', ')" ($dif.Count -eq 0)
 }
 if ($Instalador) { $antes = @(Abertos | ForEach-Object Id); Start-Process $Instalador '/S /ABRIR'; Reabriu $antes $Espera; exit }
 if ($Reabrir) { Start-Process $exe '--sair' -Wait; while ((Abertos).Count) { Start-Sleep -Milliseconds 300 }; Start-Process $exe } # reabrir antes de tudo sair nao abre nada

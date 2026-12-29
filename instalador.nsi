@@ -1,6 +1,7 @@
 ﻿Unicode true
 !include MUI2.nsh
 !include FileFunc.nsh
+!include LogicLib.nsh
 Name "Nanquim"
 OutFile "release\Nanquim-Setup-${VERSAO}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Nanquim"
@@ -18,9 +19,25 @@ SetCompressor lzma
 !define CHAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Nanquim"
 
 !macro FECHAR
-  IfFileExists "$INSTDIR\Nanquim.exe" 0 +3
+  ; O app e o vigia rodam o mesmo exe: enquanto um deles vive, o arquivo não abre para escrita e a troca sairia pela metade.
+  ${If} ${FileExists} "$INSTDIR\Nanquim.exe"
     ExecWait '"$INSTDIR\Nanquim.exe" --sair'
-    Sleep 4500 ; tempo de o Windows voltar ao normal e o vigia terminar
+    StrCpy $2 0
+    ${Do}
+      Sleep 500
+      ClearErrors
+      FileOpen $3 "$INSTDIR\Nanquim.exe" a
+      ${IfNot} ${Errors}
+        FileClose $3
+        ${ExitDo}
+      ${EndIf}
+      IntOp $2 $2 + 1
+      ${If} $2 > 80
+        MessageBox MB_ICONEXCLAMATION "O Nanquim ainda está aberto. Feche-o e tente de novo. Nada foi alterado." /SD IDOK
+        Quit
+      ${EndIf}
+    ${Loop}
+  ${EndIf}
 !macroend
 
 Section
