@@ -172,12 +172,13 @@ static class Escrita
             try
             {
                 var quais = Config.Atual.Escritos.ToArray(); if (tudo) { tudo = false; visto = null; }
-                if (quais.Contains("musica") && volta % 2 == 0)
+                if (quais.Contains("musica") && volta % 2 == 0) try
                 {
                     ger ??= GlobalSystemMediaTransportControlsSessionManager.RequestAsync().AsTask().GetAwaiter().GetResult();
                     var s = ger.GetCurrentSession(); musica = "";
                     if (s?.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing && s.TryGetMediaPropertiesAsync().AsTask().GetAwaiter().GetResult() is { } p) musica = p.Title + "\n" + p.Artist;
                 }
+                catch (Exception e) { ger = null; musica = ""; Registro.Nota("música na tinta: " + e.Message); } // sem o serviço de mídia, a hora continua andando
                 if (quais.Contains("maquina") && volta % 4 == 0) q = Maquina(ref oc, ref nu, ref us);
                 volta++;
                 var a = DateTime.Now; var tempo = Clima.Agora is { } c ? $"{c.Temp:0}° em {c.Cidade}, {Clima.Nome(c.Codigo).ToLower()}" : "";

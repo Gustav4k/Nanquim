@@ -1,5 +1,5 @@
 # Fecha, minimiza e restaura com o mouse, pela barra do Nanquim aberto, dois programas abertos aqui. Espera ate 45 s o PC ficar parado.
-param([int]$Parado = 20)
+param([int]$Parado = 20, [int]$Espera = 45)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -16,7 +16,7 @@ public static class M {
 }
 '@
 [M]::SetProcessDPIAware() | Out-Null
-$t = [Diagnostics.Stopwatch]::StartNew(); while ([M]::Parado() -lt $Parado * 1000) { if ($t.Elapsed.TotalSeconds -gt 45) { 'alguem esta usando o PC: nao mexi'; exit 2 }; Start-Sleep 1 }
+$t = [Diagnostics.Stopwatch]::StartNew(); while ([M]::Parado() -lt $Parado * 1000) { if ($t.Elapsed.TotalSeconds -gt $Espera) { 'alguem esta usando o PC: nao mexi'; exit 2 }; Start-Sleep 1 }
 $A = [Windows.Automation.AutomationElement]; $P = [Windows.Automation.PropertyCondition]
 $g = $A::FromHandle([M]::FindWindow([NullString]::Value, 'Nanquim')); $botao = New-Object $P($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
 $ini = New-Object M+P; [M]::GetCursorPos([ref]$ini) | Out-Null; $script:foi = $null

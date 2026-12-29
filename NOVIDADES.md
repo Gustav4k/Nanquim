@@ -15,7 +15,7 @@
 - Sem internet ao ligar o PC, o tempo e a atualização tentam de novo em poucos minutos
 - Se a internet cair no meio da atualização, o aviso deixa tentar de novo em vez de ficar parado
 - O medidor do processador não dá mais saltos falsos ao abrir os Ajustes
-- A música volta a aparecer se o serviço de mídia do Windows reiniciar
+- A hora na área de trabalho não para mais quando o serviço de música do Windows falha, e a música volta sozinha
 - Desligar o PC de repente não estraga mais o papel de parede nem o registro de como o Windows era
 - Apresentação de slides, Destaque do Windows e imagem por monitor não se perdem mais: nesses casos o papel de parede não é trocado
 - O contorno também sai das janelas que estão em outra área de trabalho
