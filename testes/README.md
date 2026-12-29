@@ -15,6 +15,7 @@ O servidor do GitHub não tem a barra do Windows 11, monitor nem alguém usando.
 | `atualizar.ps1` | Aviso, adiar, instalar e troca de todos os arquivos | Instala no PC |
 | `aovivo.ps1` | O app ligado: minimizar, páginas, tema | É preciso olhar as fotos |
 | `fechar.ps1` | Fechar, minimizar e restaurar pela barra, com programa de administrador e com pergunta ao fechar; opções do botão direito na lista de apps | Usa o mouse de verdade |
+| `flutuantes.ps1` | Ilha, mascote e miniplayer não contam como janela na barra | Precisa da barra ligada |
 | `opcoes.ps1` | "Abrir local do arquivo" e "Desinstalar" agem de verdade | Abre janelas do Windows |
 | `desinstalar.ps1` | Desinstalar não deixa nada além dos ajustes | Instala e desinstala no PC |
 | `arrastar.ps1`, `lista.ps1` | Arrastar apps e clicar nos apps escondidos | Usam o mouse de verdade |
