@@ -47,6 +47,8 @@ static unsafe class W
     [DllImport(U)] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport(U)] public static extern bool ShowWindow(IntPtr h, int c);
     [DllImport(U)] public static extern bool ShowWindowAsync(IntPtr h, int c);
+    [DllImport(U)] public static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport(U)] public static extern IntPtr GetLastActivePopup(IntPtr h);
     [DllImport(U)] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport(U)] public static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
     [DllImport(U)] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);

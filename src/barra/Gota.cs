@@ -69,7 +69,7 @@ class Gota : Window
 
         raiz.ContextMenu = U.Menu(("Ajustes", () => Abrir("ajustes")), ("Gerenciador de tarefas", () => Process.Start(new ProcessStartInfo("taskmgr") { UseShellExecute = true })), ("Voltar ao Windows original", App.Sair));
         espera.Tick += (_, _) => { espera.Stop(); App.Tentar("doca", Atualizar); };
-        abrirPrevia.Tick += (_, _) => { abrirPrevia.Stop(); if (sobre?.Jans.Count > 0) previa.Mostrar(sobre.App, sobre.Jans, Left + Centro(sobre)); };
+        abrirPrevia.Tick += (_, _) => { abrirPrevia.Stop(); if (sobre?.Jans.Count > 0) previa.Mostrar(sobre.App, sobre.Jans, Left + Centro(sobre)); else previa.Sumir(); };
         olho.Tick += (_, _) => Olhar();
         SourceInitialized += (_, _) => this.Estilo(0x80 | 0x08000000);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && estado == Estado.Aberta) { Recolher(); e.Handled = true; } };
@@ -408,7 +408,8 @@ class Gota : Window
         it.Caixa.Anima(WidthProperty, T.PecaAltura + T.Vao, T.Longo);
         var (s, d) = it.Img.Mexer();
         s.Anima(ScaleTransform.ScaleXProperty, 1, T.Longo, U.Mola, de: 0); s.Anima(ScaleTransform.ScaleYProperty, 1, T.Longo, U.Mola, de: 0);
-        it.Peca.MouseEnter += (_, _) => { sobre = it; Levantar(it); Tingir(it, true); if (previa.IsVisible && it.Jans.Count > 0) previa.Mostrar(it.App, it.Jans, Centro(it)); else { previa.Sumir(); abrirPrevia.Stop(); abrirPrevia.Start(); } };
+        it.Peca.MouseEnter += (_, _) => { sobre = it; Levantar(it); Tingir(it, true); // Indo em diagonal até o X da miniatura o mouse passa pelos vizinhos: só troca quem parar em cima.
+            abrirPrevia.Stop(); abrirPrevia.Interval = TimeSpan.FromMilliseconds(previa.IsVisible ? 220 : 380); abrirPrevia.Start(); };
         it.Peca.MouseLeave += (_, _) => { sobre = null; Levantar(null); Tingir(it, it.Pisca || it.Jans.Any(j => j.H == ultimaFrente)); abrirPrevia.Stop(); previa.SumirLogo(); };
         it.Peca.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) { Pular(it); Catalogo.Abrir(it.App); } };
         it.Peca.PreviewMouseLeftButtonDown += (_, e) => pego = e.GetPosition(doca).X;
@@ -452,14 +453,15 @@ class Gota : Window
         if (it.Jans.Count == 0 || Keyboard.Modifiers == ModifierKeys.Shift) { Pular(it); Mar.Pingar(Cx, Cy); Catalogo.Abrir(it.App); return; }
         var frente = ultimaFrente;
         int i = it.Jans.FindIndex(j => j.H == frente);
-        if (i >= 0 && it.Jans.Count == 1 && !W.IsIconic(frente)) W.ShowWindowAsync(frente, 6);
+        if (i >= 0 && it.Jans.Count == 1 && !W.IsIconic(frente)) Janelas.Minimizar(frente);
         else Ativar(it.Jans[(i + 1) % it.Jans.Count].H);
     }
 
     public void Ativar(IntPtr h)
     {
-        void Ja() { W.ShowWindow(h, 9); W.SetForegroundWindow(h); }
-        if (!W.IsIconic(h)) { W.SetForegroundWindow(h); return; }
+        void Frente() => W.SetForegroundWindow(W.GetLastActivePopup(h)); // com uma pergunta aberta, é ela que recebe o foco
+        void Ja() { Janelas.Restaurar(h); Frente(); }
+        if (!W.IsIconic(h)) { Frente(); return; }
         if (Alvo(h) is not { } r || !Sopro.Tocar(h, r, true, Config.Atual.Efeito, Ja)) Ja();
     }
 
@@ -479,7 +481,7 @@ class Gota : Window
         int lugar = itens.IndexOf(it);
         if (lugar > 0) l.Add(("Mover para a esquerda", () => { Trocar(it, -1); Guardar(); }));
         if (lugar < itens.Count - 1) l.Add(("Mover para a direita", () => { Trocar(it, 1); Guardar(); }));
-        if (it.Jans.Count > 0) l.Add((it.Jans.Count == 1 ? "Fechar" : "Fechar todas", () => { foreach (var j in it.Jans) W.PostMessage(j.H, 0x10, 0, 0); }));
+        if (it.Jans.Count > 0) l.Add((it.Jans.Count == 1 ? "Fechar" : "Fechar todas", () => { foreach (var j in it.Jans) Janelas.Fechar(j.H, Ativar); }));
         return U.Menu([.. l]);
     }
 
@@ -570,7 +572,7 @@ class Previa : Window
 {
     const double Lm = 232, Am = 136, Cab = 34;
     readonly List<IntPtr> thumbs = [];
-    readonly DispatcherTimer sumir = new() { Interval = TimeSpan.FromMilliseconds(260) };
+    readonly DispatcherTimer sumir = new() { Interval = TimeSpan.FromMilliseconds(400) };
     string chave; bool indo;
     // Opacidade das miniaturas, que não são desenhadas pelo WPF.
     static readonly DependencyProperty Nevoa = DependencyProperty.Register("Nevoa", typeof(double), typeof(Previa), new(0.0, (d, e) =>
@@ -604,7 +606,7 @@ class Previa : Window
         var linha = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(T.Vao, T.Vao, 0, T.Vao) };
         foreach (var j in jans)
         {
-            var x = new Peca(U.Ico("\uE711", 11), "Fechar " + j.Titulo, () => { W.PostMessage(j.H, 0x10, 0, 0); Sumir(); }) { Width = Cab, Height = Cab };
+            var x = new Peca(U.Ico("\uE711", 11), "Fechar " + j.Titulo, () => { Janelas.Fechar(j.H, App.Gota.Ativar); Sumir(); }) { Width = Cab, Height = Cab };
             var tit = U.Txt(j.Titulo, 13); tit.Margin = new(10, 0, 6, 0);
             var topo = new DockPanel { Height = Cab, Background = T.Tinta(T.PecaFundo) };
             DockPanel.SetDock(x, Dock.Right); topo.Children.Add(x); topo.Children.Add(tit);

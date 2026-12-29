@@ -33,6 +33,19 @@ static class Janelas
         return l;
     }
 
+    // Programa de administrador recusa os pedidos comuns de um app sem essa permissão; os do menu da janela (0x112) ele aceita.
+    public static void Minimizar(IntPtr h) { if (!W.ShowWindowAsync(h, 6)) W.PostMessage(h, 0x112, 0xF020, 0); }
+    public static void Restaurar(IntPtr h) { if (!W.ShowWindowAsync(h, 9)) W.PostMessage(h, 0x112, 0xF120, 0); }
+
+    /// <summary>Pede para fechar. Se a janela continuar aberta é porque ela perguntou algo ("salvar?"): vem para a frente em vez de ficar escondida.</summary>
+    public static async void Fechar(IntPtr h, Action<IntPtr> mostrar)
+    {
+        if (!W.IsWindowEnabled(h)) { mostrar(h); return; } // já há uma pergunta aberta nela
+        if (!W.PostMessage(h, 0x10, 0, 0)) W.PostMessage(h, 0x112, 0xF060, 0);
+        await Task.Delay(1200);
+        if (EhApp(h)) mostrar(h);
+    }
+
     public static List<IntPtr> De(string exe) => [.. donos.Where(d => string.Equals(d.Value.exe, exe, StringComparison.OrdinalIgnoreCase)).Select(d => d.Key)];
 
     static AppRef Resolver(IntPtr h)

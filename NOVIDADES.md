@@ -5,6 +5,12 @@
 - O desinstalador pergunta se você quer apagar também os seus ajustes
 
 ## Correções
+- Fechar uma janela pela barra agora funciona sempre: também em programas de administrador, como o Gerenciador de Tarefas, que recusavam o pedido
+- Se o programa perguntar algo antes de fechar, como "salvar?", a janela vem para a frente em vez de ficar escondida
+- A miniatura não some nem troca de app quando o mouse passa pelo ícone vizinho a caminho do X
+- Minimizar e restaurar programas de administrador pela barra também funciona
+- Um programa travado não trava mais a barra ao ser restaurado
+- O botão de instalar atualização aparece nos Ajustes mesmo com a tela já aberta
 - Apresentação de slides, Destaque do Windows e imagem por monitor não se perdem mais: nesses casos o papel de parede não é trocado
 - O contorno também sai das janelas que estão em outra área de trabalho
 

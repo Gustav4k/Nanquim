@@ -55,14 +55,18 @@ class Ajustes : Pagina
         liga.Children.Add(versao);
         partes.AddRange([pendente, Titulo("Situação do PC"), situacao, Titulo("Matéria"), temas, Titulo("Letra da hora"), letras, Titulo("Escrito na água"), escritos, campos, Titulo("Ao minimizar uma janela"), efeitos, Titulo("Comportamento"), liga]);
         var p = new StackPanel { Margin = new(0, 0, 4, 8) }; foreach (var e in partes) p.Children.Add(e);
-        Child = new Rolo { Content = p }; Cada(2, situacao.Ler);
+        Child = new Rolo { Content = p }; Cada(2, () => { situacao.Ler(); Pendente(); }); // a resposta do GitHub pode chegar com a tela aberta
+    }
+
+    void Pendente()
+    {
+        var v = Atualizacao.Disponivel; pendente.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible;
+        if (v != null) { qual.Text = $"Instalar o Nanquim {v.Numero}"; AutomationProperties.SetName(pendente, qual.Text); }
     }
 
     public override void AoAbrir()
     {
-        situacao.Ler();
-        var v = Atualizacao.Disponivel; pendente.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible;
-        if (v != null) { qual.Text = $"Instalar o Nanquim {v.Numero}"; AutomationProperties.SetName(pendente, qual.Text); }
+        situacao.Ler(); Pendente();
         Mov.Cascata(partes.Take(8), 40, 26, 60);
         if (quadros["noite"].Background is ImageBrush) return;
         int s = Papel.Semente, w = W.GetSystemMetrics(0), h = W.GetSystemMetrics(1);
