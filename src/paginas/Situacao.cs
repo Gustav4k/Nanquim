@@ -42,7 +42,7 @@ class Situacao : StackPanel
 
     public void Ler()
     {
-        W.GetSystemTimes(out var o, out var n, out var u); long total = n - antes.n + u - antes.u, livre = o - antes.o; bool vale = antes.n > 0 && total > 0; antes = (o, n, u);
+        W.GetSystemTimes(out var o, out var n, out var u); long total = n - antes.n + u - antes.u, livre = o - antes.o; bool vale = antes.n > 0 && total > Environment.ProcessorCount * 5_000_000L; if (vale || antes.n == 0) antes = (o, n, u); // menos de meio segundo é só ruído
         if (vale) { int c = (int)(100 * (total - livre) / total); media = media * .8 + c * .2; cpu.Por(c, $"{Environment.ProcessorCount} núcleos lógicos"); }
         var m = new W.MEMORIA { Len = System.Runtime.InteropServices.Marshal.SizeOf<W.MEMORIA>() }; W.GlobalMemoryStatusEx(ref m);
         memoria.Por((int)m.Uso, $"{Gb(m.Total - m.Livre)} de {Gb(m.Total)} em uso");

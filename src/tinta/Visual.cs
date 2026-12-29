@@ -30,7 +30,8 @@ static class Papel
     public static void Salvar(BitmapSource b, string arq)
     {
         var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b));
-        using var f = File.Create(arq); enc.Save(f);
+        using (var f = File.Create(arq + ".tmp")) enc.Save(f);
+        File.Move(arq + ".tmp", arq, true); // desligar no meio não deixa imagem pela metade
     }
 }
 

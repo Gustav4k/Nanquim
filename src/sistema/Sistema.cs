@@ -22,11 +22,11 @@ static class Sistema
         using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
         var o = new Original { Papel = k?.GetValue("WallPaper") as string ?? "", Estilo = k?.GetValue("WallpaperStyle") as string, Lado = k?.GetValue("TileWallpaper") as string, Vivo = FundoVivo(k?.GetValue("WallPaper") as string) };
         var tema = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper");
-        if (o.Papel != "" && File.Exists(tema)) { o.Copia = Path.Combine(Config.Pasta, "papel-original.jpg"); File.Copy(tema, o.Copia, true); }
+        if (o.Papel != "" && File.Exists(tema)) App.Tentar("copiar o papel", () => { var c = Path.Combine(Config.Pasta, "papel-original.jpg"); File.Copy(tema, c, true); o.Copia = c; }); // o Windows pode estar usando
         var a = new W.ANIMATIONINFO { Len = 8 };
         if (W.SystemParametersInfoW(0x48, 8, ref a, 0)) o.Anim = a.Min;
         o.Icones = ListaDeIcones() is var l && (l == IntPtr.Zero || W.IsWindowVisible(l));
-        File.WriteAllText(Arq, JsonSerializer.Serialize(o));
+        Config.Gravar(Arq, JsonSerializer.Serialize(o));
     }
 
     /// <summary>Apresentação de slides, Destaque do Windows ou uma imagem por monitor: trocar o papel apagaria essa escolha, e não há como devolvê-la.</summary>

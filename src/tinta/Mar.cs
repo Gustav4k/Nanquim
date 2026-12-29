@@ -31,7 +31,10 @@ static class Mar
         {
             // Trocar o driver de vídeo ou dormir derruba o aparelho: recomeça algumas vezes antes de desistir.
             for (int i = 0; i < 4 && !fechar; i++)
-                try { Rodar(x, w, h); return; } catch (Exception e) { Registro.Erro("tinta", e); Thread.Sleep(1500); }
+            {
+                var durou = Stopwatch.StartNew(); poe = true; // as letras voltam junto
+                try { Rodar(x, w, h); return; } catch (Exception e) { Registro.Erro("tinta", e); if (durou.Elapsed.TotalMinutes > 1) i = -1; Thread.Sleep(1500); }
+            }
         }) { IsBackground = true, Name = "tinta" };
         fio.SetApartmentState(ApartmentState.MTA); fio.Start();
     }

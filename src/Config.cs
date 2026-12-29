@@ -42,9 +42,14 @@ class Config
 
     public static void Salvar()
     {
-        var tmp = Arquivo + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(Atual, Op));
-        File.Move(tmp, Arquivo, true); // troca inteira: queda de luz não deixa arquivo pela metade
+        // Antivírus ou cópia de segurança podem segurar o arquivo por um instante: a mudança pedida vale assim mesmo e é salva na próxima vez.
+        try { Gravar(Arquivo, JsonSerializer.Serialize(Atual, Op)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Registro.Erro("salvar", e); }
+    }
+
+    public static void Gravar(string arq, string texto)
+    {
+        File.WriteAllText(arq + ".tmp", texto);
+        File.Move(arq + ".tmp", arq, true); // troca inteira: queda de luz não deixa arquivo pela metade
     }
 }
 

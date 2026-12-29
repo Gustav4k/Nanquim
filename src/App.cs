@@ -93,7 +93,7 @@ class App : Application
         foreach (var (a, b) in new (uint, uint)[] { (3, 3), (0x16, 0x17), (0x8017, 0x8018) })
             ganchos.Add(W.SetWinEventHook(a, b, IntPtr.Zero, aoEvento, 0, 0, 0x2));
 
-        Bandeja.Ligar(); Montar(); Clima.Mudou += Escrita.Reler; _ = Clima.Buscar(); Relogio(600, () => _ = Clima.Buscar());
+        Bandeja.Ligar(); Montar(); Clima.Mudou += Escrita.Reler; _ = Clima.Buscar(); Relogio(60, () => _ = Clima.Buscar()); // só vai à internet se a última previsão tiver 20 minutos ou tiver falhado
         Relogio(20, () => { if (Papel.Semente != semente) Pintar(); }); // meia-noite: nasce outro desenho
         Catalogo.Atualizar(() => { Config.Salvar(); Gota?.Atualizar(); });
         Relogio(1, () => { Gota?.Vigiar(); }); Compativel.Conferir(); Atualizacao.Ligar();

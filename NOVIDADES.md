@@ -11,6 +11,12 @@
 - Minimizar e restaurar programas de administrador pela barra também funciona
 - Um programa travado não trava mais a barra ao ser restaurado
 - O botão de instalar atualização aparece nos Ajustes mesmo com a tela já aberta
+- A tinta e a hora na área de trabalho voltam sempre depois de o PC dormir ou trocar o driver de vídeo
+- Sem internet ao ligar o PC, o tempo e a atualização tentam de novo em poucos minutos
+- Se a internet cair no meio da atualização, o aviso deixa tentar de novo em vez de ficar parado
+- O medidor do processador não dá mais saltos falsos ao abrir os Ajustes
+- A música volta a aparecer se o serviço de mídia do Windows reiniciar
+- Desligar o PC de repente não estraga mais o papel de parede nem o registro de como o Windows era
 - Apresentação de slides, Destaque do Windows e imagem por monitor não se perdem mais: nesses casos o papel de parede não é trocado
 - O contorno também sai das janelas que estão em outra área de trabalho
 

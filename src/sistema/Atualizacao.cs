@@ -51,18 +51,18 @@ static class Atualizacao
     static Version Limpa(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));
     static readonly HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10), DefaultRequestHeaders = { { "User-Agent", "Nanquim" } } };
     static Versao pronta; public static Versao Disponivel { get; private set; } // continua valendo depois de adiada
-    static AvisoVersao aviso; static bool vendo;
+    static AvisoVersao aviso; static bool vendo; static DateTime proxima;
 
     public static void Ligar()
     {
-        App.Relogio(1800, () => _ = Procurar()); App.Relogio(15, Mostrar); _ = Procurar();
+        App.Relogio(60, () => { if (DateTime.Now >= proxima) _ = Procurar(); }); App.Relogio(15, Mostrar); _ = Procurar();
     }
 
     /// <summary>Devolve o que dizer à pessoa quando foi ela que pediu.</summary>
     public static async Task<string> Procurar(bool pedido = false)
     {
         if (vendo) return "Procurando";
-        vendo = true;
+        vendo = true; proxima = DateTime.Now.AddMinutes(30);
         try
         {
             using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -79,7 +79,7 @@ static class Atualizacao
             pronta = v; Mostrar(); return "Saiu a " + v.Numero;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
-        { Registro.Nota("atualização: " + e.Message); return "Sem resposta do GitHub"; }
+        { proxima = DateTime.Now.AddMinutes(5); Registro.Nota("atualização: " + e.Message); return "Sem resposta do GitHub"; }
         finally { vendo = false; }
     }
 
@@ -101,11 +101,12 @@ static class Atualizacao
     public static async Task Instalar(Versao v, Action<double> andou)
     {
         var arq = Path.Combine(Config.Pasta, $"Nanquim-Setup-{v.Numero}.exe");
-        using (var r = await http.GetAsync(v.Endereco, HttpCompletionOption.ResponseHeadersRead))
+        using var parado = new CancellationTokenSource(); void Espera() => parado.CancelAfter(TimeSpan.FromSeconds(30)); Espera(); // a internet caiu no meio: desiste e deixa tentar de novo
+        using (var r = await http.GetAsync(v.Endereco, HttpCompletionOption.ResponseHeadersRead, parado.Token))
         {
             r.EnsureSuccessStatusCode(); using var de = await r.Content.ReadAsStreamAsync(); using var para = File.Create(arq);
             var b = new byte[1 << 17]; long lidos = 0; int n;
-            while ((n = await de.ReadAsync(b)) > 0) { await para.WriteAsync(b.AsMemory(0, n)); andou((double)(lidos += n) / v.Bytes); }
+            while ((n = await de.ReadAsync(b, parado.Token)) > 0) { Espera(); await para.WriteAsync(b.AsMemory(0, n)); andou((double)(lidos += n) / v.Bytes); }
         }
         if (!await Confere(arq, v.Sha)) { File.Delete(arq); throw new InvalidDataException("o arquivo chegou diferente do publicado"); }
         Process.Start(new ProcessStartInfo(arq, "/S /ABRIR") { UseShellExecute = false })?.Dispose();

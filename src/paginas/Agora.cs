@@ -103,7 +103,7 @@ class Musica : Border
                 capa.Child = b == null ? disco : null; capa.Background = b == null ? vazio : new ImageBrush(b) { Stretch = Stretch.UniformToFill };
                 capa.Gelatina(); capa.Anima(OpacityProperty, 1, T.Longo, null, 0);
             }
-            catch (Exception e) when (e is COMException or NotSupportedException or IOException or FileFormatException) { Registro.Nota("música: " + e.Message); }
+            catch (Exception e) when (e is COMException or NotSupportedException or IOException or FileFormatException) { ger = null; faixa = null; Registro.Nota("música: " + e.Message); } // o serviço de mídia pode ter reiniciado: pede outro
             finally { lendo = false; }
         }
         return d;
