@@ -92,7 +92,7 @@ class Gota : Window
 
     // ---------- Forma ----------
     double w, h, r, vw, vh, vr, aw, ah, ar, bossa, vb, alvoBossa, onde, alvoOnde; TimeSpan ultimo;
-    void Medir()
+    public void Medir()
     {
         linha.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
         double d = itens.Count * (T.PecaAltura + T.Vao); // a largura animada dos ícones ainda está crescendo
@@ -105,6 +105,7 @@ class Gota : Window
             Estado.Doca => (ld, AltLinha, AltLinha / 2),
             _ => (Math.Max(ld, paginas.Width + 16), AltP + AltLinha + 8, T.RaioGota),
         };
+        ar *= Config.Atual.Forma switch { "pedra" => .5, "lamina" => .12, _ => 1 };
         Acordar();
     }
     bool acordada;

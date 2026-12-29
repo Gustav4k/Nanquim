@@ -15,6 +15,7 @@ class Apps : Pagina
     readonly TextBox busca; readonly TextBlock dica, titulo; readonly WrapPanel grade = new() { ItemWidth = T.Celula + T.Vao, ItemHeight = T.Celula + T.Vao };
     readonly Rolo rolo; readonly TextBlock lupa; readonly List<(Peca p, Action abrir)> pecas = [];
     readonly Marca marca; readonly System.Windows.Controls.Primitives.UniformGrid pe;
+    readonly List<(string id, string nome, Peca p, TextBlock t)> abas = []; string aba = "todos";
     int marcado; string listada;
 
     public Apps() : base("apps")
@@ -33,8 +34,14 @@ class Apps : Pagina
         marca.Margin = new(16, 0, 18, 0);
         DockPanel.SetDock(marca, Dock.Left); topo.Children.Add(marca); topo.Children.Add(campo);
 
-        titulo = U.Txt("", T.TxtP, T.TextoSuave); titulo.Margin = new(16, 0, 0, 0);
-        var faixa = new Border { Background = T.Tinta(T.PecaFundo), Height = 36, Child = titulo, CornerRadius = new(T.RaioPeca), Margin = new(0, 0, 0, T.Vao) };
+        titulo = U.Txt("", T.TxtP, T.TextoSuave); titulo.Margin = new(16, 0, 16, 0); titulo.HorizontalAlignment = HorizontalAlignment.Right;
+        var faixa = new DockPanel { Height = 36, Margin = new(0, 0, 0, T.Vao) };
+        foreach (var (id, nome) in new[] { ("todos", "Todos") }.Concat(Tipos.Todos))
+        {
+            var t = U.Txt(nome, 13, peso: FontWeights.SemiBold); var p = new Peca(t, nome, () => { busca.Text = ""; Aba(id); }) { Height = 36, Padding = new(14, 0, 14, 0), Margin = new(0, 0, T.Vao, 0) };
+            abas.Add((id, nome, p, t)); faixa.Children.Add(p);
+        }
+        faixa.Children.Add(titulo);
         rolo = new Rolo { Content = grade };
 
         Peca Pe(string ico, string nome, Action a) => new(U.Linha(10, U.Ico(ico, 15), U.Txt(nome, 13)), nome, a) { Height = 48 };
@@ -67,7 +74,7 @@ class Apps : Pagina
 
     public override void AoAbrir()
     {
-        busca.Text = ""; Listar();
+        busca.Text = ""; aba = "todos"; Listar();
         Catalogo.Atualizar(() => { if (IsVisible) Listar(); });
         busca.Focus(); Dispatcher.BeginInvoke(() => busca.Focus(), DispatcherPriority.Input); marca.Ondular();
         rolo.ScrollToTop(); Mov.Cascata(pe.Children.Cast<UIElement>(), 40, 18, 160); busca.Mexer().t.Anima(TranslateTransform.XProperty, 0, T.Longo, null, 24);
@@ -91,19 +98,46 @@ class Apps : Pagina
         return nome.Contains(q) ? 30 : 0;
     }
 
+    void Aba(string id)
+    {
+        double lado = abas.FindIndex(x => x.id == id) >= abas.FindIndex(x => x.id == aba) ? 1 : -1; aba = id; Listar(); rolo.ScrollToTop(); busca.Focus();
+        grade.Mexer().t.Anima(TranslateTransform.XProperty, 0, T.Longo, de: 40 * lado); grade.Anima(OpacityProperty, 1, T.Medio, de: 0);
+    }
+
     void Listar()
     {
         var usos = Config.Atual.Usos; var q = busca.Text.Trim();
         var l = Catalogo.Apps.Select(a => (a, n: Nota(a.Nome, q))).Where(x => x.n > 0)
             .OrderByDescending(x => q == "" ? 0 : x.n + Math.Min(20, usos.GetValueOrDefault(x.a.Id))).Select(x => x.a).ToList();
         if (q == "") { var f = l.Where(a => usos.ContainsKey(a.Id)).OrderByDescending(a => usos[a.Id]).Take(Cols).ToList(); l = [.. f, .. l.Except(f)]; }
-        titulo.Trocar(q == "" ? $"{l.Count} apps, os mais usados primeiro" : l.Count == 1 ? "1 app encontrado" : $"{l.Count} apps encontrados");
+        // A busca procura em tudo, em qualquer aba.
+        foreach (var (id, nome, p, t) in abas)
+        {
+            int n = id == "todos" ? Catalogo.Apps.Count : Catalogo.Apps.Count(a => Tipos.De(a) == id); bool on = id == (q == "" ? aba : "todos");
+            t.Text = $"{nome}  {n}"; p.Cores(on ? T.PecaAtiva : T.PecaFundo, on ? T.PecaAtiva : T.PecaHover); System.Windows.Automation.AutomationProperties.SetName(p, $"{nome}, {n} apps" + (on ? ", em uso" : ""));
+        }
+        if (q == "" && aba != "todos") l = [.. l.Where(a => Tipos.De(a) == aba)];
+        titulo.Trocar(q == "" ? l.Count == 0 && aba != "todos" ? "Vazio. Botão direito num app o move para cá" : "Os mais usados primeiro" : l.Count == 1 ? "1 app encontrado" : $"{l.Count} apps encontrados");
         // A mesma lista de antes não é refeita: abrir de novo sai na hora.
-        var chave = q + "|" + string.Join('|', l.Select(a => a.Id)); if (chave == listada && pecas.Count > 0) { Marcar(q == "" ? -1 : 0); return; }
+        var chave = q + "|" + aba + "|" + string.Join('|', l.Select(a => a.Id)); if (chave == listada && pecas.Count > 0) { Marcar(q == "" ? -1 : 0); return; }
         listada = chave; grade.Children.Clear(); pecas.Clear();
         foreach (var a in q == "" ? l : l.Take(36)) Por(Peca(a), () => { Fechar(); Catalogo.Abrir(a); }, a);
+        if (q == "" && aba == "jogos") Por(Celula(U.Ico("\uE710", 28, T.Texto), "Adicionar jogo"), Adicionar);
         if (q != "") Por(Celula(U.Ico("\uE721", 28, T.Texto), "Buscar na web"), () => { Fechar(); Process.Start(new ProcessStartInfo("https://www.google.com/search?q=" + System.Uri.EscapeDataString(q)) { UseShellExecute = true }); });
         Marcar(q == "" ? -1 : 0);
+    }
+
+    /// <summary>Para o jogo que veio numa pasta solta, sem atalho nem instalador.</summary>
+    void Adicionar()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Title = "Escolha o arquivo que abre o jogo", Filter = "Programas (*.exe)|*.exe" };
+        if (d.ShowDialog() == true)
+        {
+            var c = Config.Atual; var exe = d.FileName; var app = Catalogo.Apps.FirstOrDefault(a => string.Equals(a.Exe, exe, StringComparison.OrdinalIgnoreCase)) ?? new AppRef(Catalogo.NomeDoExe(exe), exe, exe);
+            if (!Catalogo.Apps.Contains(app) && !c.Extras.Contains(app)) c.Extras.Add(app);
+            c.Categorias[app.Id] = "jogos"; Config.Salvar();
+        }
+        Catalogo.Reler(() => { App.Gota.Abrir("apps"); Aba("jogos"); });
     }
 
     static (UIElement, string) Peca(AppRef a)
@@ -131,10 +165,11 @@ class Apps : Pagina
     }
 
     // O que o Windows oferece para este app, com o nosso jeito de abrir e de fixar.
-    static void Opcoes(Peca p, AppRef a, Action abrir) => Catalogo.Opcoes(a, l =>
+    void Opcoes(Peca p, AppRef a, Action abrir) => Catalogo.Opcoes(a, l =>
     {
         if (!p.IsVisible) return;
-        var m = U.Menu([("Abrir", abrir), App.Gota.Fixacao(a), .. l.Select(n => (n, (Action)(() => { Fechar(); Catalogo.Fazer(a, n); })))]);
+        var m = U.Menu([("Abrir", abrir), App.Gota.Fixacao(a), .. Tipos.Todos.Where(t => t.id != Tipos.De(a)).Select(t => ("Mover para " + t.nome, (Action)(() => { Config.Atual.Categorias[a.Id] = t.id; Config.Salvar(); Listar(); }))),
+            .. Config.Atual.Extras.Contains(a) ? new[] { ("Tirar da lista", (Action)(() => { Config.Atual.Extras.Remove(a); Config.Salvar(); Catalogo.Reler(Listar); })) } : [], .. l.Select(n => (n, (Action)(() => { Fechar(); Catalogo.Fazer(a, n); })))]);
         m.PlacementTarget = p; if (!p.IsMouseOver) m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true;
     });
 

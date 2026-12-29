@@ -22,7 +22,9 @@ O instalador não tem assinatura digital, então o Windows pode mostrar um aviso
 - **Tinta:** um desenho novo por dia, com hora, data, tempo, música e notas escritos na água.
 - **Gota:** apps abertos e fixados, que você arrasta para a ordem que quiser, busca, volume, rede, idioma do teclado, avisos, calendário, ajustes e o botão de desligar no mesmo lugar.
 - **Apps escondidos:** os que ficam perto do relógio, com o menu verdadeiro de cada um no botão direito.
-- **Quatro temas:** Noite, Papel, Fumaça e Mercúrio.
+- **Lista de apps:** separada em Jogos, Windows e criação, e Utilidades, com os jogos que não aparecem no menu Iniciar.
+- **Quatro temas:** Noite, Papel, Fumaça e Mercúrio, que podem acompanhar o dia.
+- **Personalização:** quatro desenhos de tinta, uma palavra que vira desenho, temperamento da água, mouse que pinta e forma da barra.
 
 ## O que o Nanquim altera no seu Windows
 
@@ -47,7 +49,7 @@ Ele não pede administrador, não instala serviço nem driver, não troca arquiv
 
 **Papel de parede que muda sozinho:** se você usa apresentação de slides, Destaque do Windows ou uma imagem em cada monitor, o Nanquim não troca o papel, porque não teria como devolver essa escolha. A tinta aparece por cima do mesmo jeito.
 
-**O que ele acompanha:** as janelas abertas, a posição do mouse, o volume do som, o idioma do teclado, a música tocando, suas notificações e os ícones perto do relógio. É isso que faz a barra e a tinta funcionarem. Ele não lê o que você digita em outros programas e não envia nada disso. No PC ficam só os seus ajustes, quantas vezes você abriu cada app por ele, para ordenar a busca, e um registro de erros, o `nanquim.log`.
+**O que ele acompanha:** as janelas abertas, a posição do mouse, o volume do som, o idioma do teclado, a música tocando, suas notificações e os ícones perto do relógio. Para montar a lista de apps, lê o menu Iniciar, os atalhos da área de trabalho, os programas instalados e a lista de jogos do Windows. É isso que faz a barra e a tinta funcionarem. Ele não lê o que você digita em outros programas e não envia nada disso. No PC ficam só os seus ajustes, quantas vezes você abriu cada app por ele, para ordenar a busca, os apps que você mudou de aba, e um registro de erros, o `nanquim.log`.
 
 ## Versões do Windows
 

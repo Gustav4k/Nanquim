@@ -53,13 +53,13 @@ static class Retratos
             Depois(1.6, () => { Registro.Nota($"{tema}: abrir a doca {pior} ms"); pior = 0; g.Destacar(3);
             Depois(1.0, () => { Foto("2-doca"); Registro.Nota($"{tema}: doca chega a {topo:0.0} de {T.BarraReserva}, {(topo > 40 && topo <= T.BarraReserva ? "ok" : "FALHA, cobre a janela")}"); Registro.Nota($"{tema}: arrastar {g.ProvaDeArrasto(() => { g.UpdateLayout(); Foto("2b-arrastando"); })}"); g.Destacar(-1); g.Abrir("apps");
             Depois(.12, () => { Foto("3a-crescendo");
-            Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
+            Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<Peca>().First(p => System.Windows.Automation.AutomationProperties.GetName(p).StartsWith("Jogos,")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Depois(1.2, () => { Foto("3b-jogos"); Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
             Depois(2.0, () => { Registro.Nota($"{tema}: abrir agora {pior} ms"); Foto("4-agora"); Rolagem("agora"); pior = 0; Depois(1, () => { Atualizacao.Fingir(); g.Abrir("ajustes");
             Depois(3.0, () => { Foto("5-ajustes");
                 Rolagem("ajustes");
                 Registro.Nota($"{tema}: abrir ajustes {pior} ms"); Sobre(true);
-            Depois(1.2, () => { Sobre(false); g.Recolher();
-            Depois(1.5, () => { Registro.Nota($"{tema}: roteiro completo, memória {Process.GetCurrentProcess().PrivateMemorySize64 >> 20} MB"); app.Shutdown(); }); }); }); }); }); }); }); }); }); }); }); });
+            Depois(1.2, () => { Foto("5b-ajustes"); Sobre(false); g.Recolher();
+            Depois(1.5, () => { Registro.Nota($"{tema}: roteiro completo, memória {Process.GetCurrentProcess().PrivateMemorySize64 >> 20} MB"); app.Shutdown(); }); }); }); }); }); }); }); }); }); }); }); }); });
         }
         bool foi = false; app.Startup += (_, _) => Catalogo.Atualizar(() => { if (!foi) { foi = true; Fotos(); } });
         app.Run(); return 0;
@@ -76,6 +76,14 @@ static class Retratos
             var (novo, consertos) = Versao.Notas("## Novidades\n- O Nanquim avisa quando sai uma versão nova, com o que mudou e o que foi corrigido\n- Botão direito nos apps escondidos abre o **menu de cada app**\n## Correções\n- A rolagem das listas não volta mais para o topo\n- Uso de memória cerca de 40% menor");
             Mostra(new AvisoVersao(new(new(Atualizacao.Minha.Major, Atualizacao.Minha.Minor + 1, 0), novo, consertos, "", "", 1)));
         };
+        app.Run(); return 0;
+    }
+
+    /// <summary>Em que aba cada app instalado cai.</summary>
+    public static int Categorias()
+    {
+        Autoteste.Console_(); var app = Base("noite");
+        app.Startup += (_, _) => Catalogo.Atualizar(() => { foreach (var g in Catalogo.Apps.GroupBy(Tipos.De)) Console.WriteLine($"{g.Key} ({g.Count()}): {string.Join(", ", g.Select(a => a.Nome))}\n"); app.Shutdown(); });
         app.Run(); return 0;
     }
 
@@ -206,7 +214,15 @@ static class Autoteste
         var q = new DateTime(2026, 12, 23, 10, 0, 0);
         foreach (var (antes, certo) in new (TimeSpan, string)[] { (TimeSpan.FromSeconds(5), "agora"), (TimeSpan.FromMinutes(12), "há 12 min"), (TimeSpan.FromHours(3), "há 3 h"), (TimeSpan.FromHours(11), "ontem"), (TimeSpan.FromMinutes(-1), "agora") })
             Ok(Avisos.Faz(q - antes, q) == certo, $"aviso de {antes}: {Avisos.Faz(q - antes, q)}");
-        foreach (var i in new[] { 1, 2, 77, Papel.Semente }) { using var f = new Fluido(320, 180); f.Semear(i); Ok(Mar.LadoDe(i) == f.Lado, $"semente {i}: letras do lado certo da tinta"); }
+        foreach (var i in new[] { 1, 2, 77, Papel.Semente, Papel.Com(77, 1), Papel.Com(77, 2), Papel.Com(77, 3) }) { using var f = new Fluido(320, 180); f.Semear(i); Ok(Mar.LadoDe(i) == f.Lado, $"semente {i}: letras do lado certo da tinta"); }
+        Ok(Papel.De(" Nanquim ") == Papel.De("nanquim") && Papel.De("nanquim") != Papel.De("tinta") && Papel.De("nanquim") >= 0 && Papel.Com(Papel.Com(77, 3), 1) == (77 | 1 << 28), "palavra: dá sempre a mesma semente e não invade o traço");
+        var cd = new Config { TemaClaro = "mercurio", TemaEscuro = "fumaca" }; Ok(cd.TemaDaHora(6) == "mercurio" && cd.TemaDaHora(17) == "mercurio" && cd.TemaDaHora(18) == "fumaca" && cd.TemaDaHora(5) == "fumaca", "tema acompanha o dia: claro das 6h às 18h");
+        string Tp(string nome, string id, string exe = null, string empresa = null, bool motor = false) => Tipos.De(new(nome, id, exe), new HashSet<string> { @"C:\Games\X\x.exe" }, _ => empresa, _ => motor);
+        Ok(Tp("Dead Cells", "steam://rungameid/588650") == "jogos" && Tp("Roblox", "ROBLOX_1!Game") == "jogos" && Tp("Minecraft Launcher", "Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft") == "jogos" && Tp("X", "x", @"C:\Games\X\x.exe") == "jogos" && Tp("Meu", "m", @"C:\M\m.exe", motor: true) == "jogos" && Tp("Steam", "s", @"C:\Program Files (x86)\Steam\steam.exe") == "jogos", "categorias: jogos");
+        Ok(Tp("Calculadora", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App") == "windows" && Tp("WordCraft", "w", @"C:\Program Files\WordCraft\wordcraft.exe") == "windows" && Tp("Edge", "MSEdge", @"C:\E\msedge.exe", "Microsoft Corporation") == "windows", "categorias: Windows e criação");
+        Ok(Tp("Wallpaper Engine", "steam://rungameid/431960") == "outros" && Tp("Git Bash", "Microsoft.AutoGenerated.{0}", @"C:\Program Files\Git\git-bash.exe", "The Git Development Community") == "outros" && Tp("Spotify", "SpotifyAB.SpotifyMusic!Spotify") == "outros", "categorias: utilidades");
+        Ok(Tp("Zelda", @"C:\D\Zelda.lnk", @"C:\Games\Zelda\lichii.exe") == "jogos" && Tipos.Principal([("unins000.exe", 99), ("vc_redist.x64.exe", 90), ("jogo.exe", 20), ("jogo-cmd.exe", 30)]) == "jogo.exe" && Tipos.Principal([("setup.exe", 9)]) == null, "categorias: jogo fora do menu Iniciar");
+        Ok(!Tipos.DeLoja("http://support.steampowered.com/") && !Tipos.DeLoja("steam://uninstall/1"), "categorias: da loja, só o endereço que abre jogo");
         Ok(Bandeja.Pacote(@"C:\Program Files\WindowsApps\5319275A.WhatsAppDesktop_2.26.1.0_x64__cv1g1gvanyjgm\WhatsApp.exe") == "5319275A.WhatsAppDesktop_cv1g1gvanyjgm", "bandeja reconhece app da loja");
         Ok(string.Equals(Bandeja.Caminho(@"{F38BF404-1D43-42F2-9305-67DE0B28FC23}\explorer.exe"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), StringComparison.OrdinalIgnoreCase), "bandeja traduz a pasta do registro");
         Console.WriteLine("ok    na bandeja agora: " + string.Join(", ", Bandeja.Abertos().Select(a => a.App.Nome)));

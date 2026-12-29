@@ -20,7 +20,7 @@ sealed class Fluido : IDisposable
     }
     /// <summary>A gota de vidro, em pontos da tela.</summary>
     [StructLayout(LayoutKind.Sequential)] public struct Vidro { public float X, Y, Mx, My, R, Bx, By, Forca, Ox, Oa; }
-    /// <summary>Um empurrão. Posição e raio em alturas de tela; tinta é quanto cobre (0 só mexe) e valor é o tom que deixa.</summary>
+    /// <summary>Um empurrão. Posição e raio em alturas de tela; tinta é quanto cobre (0 só mexe, acima de 1 é um disco) e valor é o tom que deixa.</summary>
     [StructLayout(LayoutKind.Sequential)] public struct Gota { public float X, Y, Vx, Vy, R, Tinta, Valor, _b; public Gota(double x, double y, double vx, double vy, double r, double tinta = 0, double valor = 1) { Valor = (float)valor; X = (float)x; Y = (float)y; Vx = (float)vx; Vy = (float)vy; R = (float)r; Tinta = (float)tinta; } }
     public const int MaxGotas = 32;
     public const double Fora = .08; // igual ao do sombreador
@@ -117,16 +117,33 @@ sealed class Fluido : IDisposable
     }
 
     // ---------- O desenho do dia ----------
-    record Jato(double X, double Y, double Ang, double Curva, double Forca, double R, double De, double Ate, double Listras, double Fase);
-    List<Jato> jatos;
+    record Jato(double X, double Y, double Ang, double Curva, double Forca, double R, double De, double Ate, double Listras, double Fase, double Tinta = .55);
+    record Pingo(double De, double Ate, Func<double, Gota> Onde); // o caminho, de 0 a 1
+    public static readonly (string id, string nome)[] Tracos = [("correnteza", "Correnteza"), ("aneis", "Anéis"), ("cascata", "Cascata"), ("redemoinho", "Redemoinho")];
+    List<Jato> jatos; List<Pingo> pingos;
     public const double Nascimento = 6;
     /// <summary>Jatos que florescem ao abrir, alternando claro e escuro: as camadas se dobram umas nas outras. A mesma semente dá sempre o mesmo desenho.</summary>
     public void Semear(int semente)
     {
         sorte = new(semente); ox = sorte.Next(1000); oy = sorte.Next(1000); Tempo = 0;
-        double prop = (double)w / h; jatos = [];
+        double prop = (double)w / h; jatos = []; pingos = [];
         double S(double a, double b) => a + sorte.NextDouble() * (b - a);
         int lado = Lado = sorte.Next(2) * 2 - 1, n = sorte.Next(2, 4);
+        double Do(double x) => (lado > 0 ? 1 - x : x) * prop; // distância da borda por onde a tinta entra
+        switch (semente >> 28)
+        {
+            case 1: // anéis: tinta e água pingadas no mesmo ponto, como no suminagashi, e um pente que passa no fim
+                for (int i = 0; i < n + 1; i++) { double x = Do(S(.10, .46)), y = (i + S(.2, .8)) / (n + 1), r = S(.18, .36); int m = sorte.Next(7, 13); pingos.Add(new(i * .4, i * .4 + 2.4, k => new(x, y, 0, 0, r * (1 - k * .95), 4, (int)(k * m) % 2 == 0 ? 1 : 0))); }
+                for (int i = 0; i < 3; i++) jatos.Add(new(Do(S(.08, .5)), i % 2, i % 2 == 0 ? Math.PI / 2 : -Math.PI / 2, S(-.5, .5), S(.9, 1.4), S(.05, .09), 3.9, 4.8, 0, 0, 0));
+                return;
+            case 2: // cascata: fios que escorrem do alto, cada um com o seu fôlego
+                for (int i = 0; i < 17; i++) { double x = Do(.02 + i * .032 + S(-.012, .012)), ate = S(.35, 1.0), r = S(.003, .017), o = S(0, 6), de = S(0, 1.5); pingos.Add(new(de, de + S(2.6, 3.8), k => new(x + Math.Sin(k * 5 + o) * .012, ate * k, Math.Cos(k * 9 + o) * .012, .035, r * (1 + 1.1 * k * k), 4))); }
+                return;
+            case 3: // redemoinho: braços que se enrolam até o centro
+                double cx = Do(S(.24, .32)), cy = S(.44, .56), g = S(0, 6), voltas = S(1.2, 1.9) * (sorte.Next(2) * 2 - 1); int b = sorte.Next(2, 5);
+                for (int i = 0; i < b; i++) { double a0 = g + i * Math.Tau / b, r = S(.022, .05); pingos.Add(new(0, 4.4, q => { double k = 1 - Math.Sqrt(1 - q), a = a0 + k * voltas * Math.Tau, d = .52 * (1 - k) + .01, v = Math.Sign(voltas) * .03; return new(cx + Math.Cos(a) * d, cy + Math.Sin(a) * d, -Math.Sin(a) * v, Math.Cos(a) * v, r * (1 - k * .8), 4); })); }
+                return;
+        }
         for (int i = 0; i < n; i++)
         {
             double y = (i + S(.25, .75)) / n;
@@ -136,10 +153,11 @@ sealed class Fluido : IDisposable
     }
     public void Nascer(List<Gota> g, double t)
     {
+        foreach (var p in pingos) if (t >= p.De && t < p.Ate) g.Add(p.Onde((t - p.De) / (p.Ate - p.De)));
         foreach (var j in jatos) if (t >= j.De && t < j.Ate)
         {
             double k = (t - j.De) / (j.Ate - j.De), a = j.Ang + j.Curva * Math.Sin(k * 3), f = j.Forca * .10 * (1 - k * .6), onda = .5 + .5 * Math.Sin(t * j.Listras + j.Fase);
-            g.Add(new(j.X, j.Y, Math.Cos(a) * f, Math.Sin(a) * f, j.R, .55 * Math.Min(1, (1 - k) * 4), onda * onda * (3 - 2 * onda)));
+            g.Add(new(j.X, j.Y, Math.Cos(a) * f, Math.Sin(a) * f, j.R, j.Tinta * Math.Min(1, (1 - k) * 4), onda * onda * (3 - 2 * onda)));
         }
     }
 

@@ -16,7 +16,9 @@ static class Mar
     static Thread fio; static int registrada; static volatile bool fechar, pausa; static volatile int semente, renascer; static volatile byte[] letras; static volatile bool mudouLetras, poe;
     static double prop = 16 / 9.0; static int lw, lh;
     /// <summary>Lida a cada quadro; quem escreve é a gota.</summary>
-    public static Fluido.Vidro Vidro; public static volatile bool Calmo; public static volatile int Modo;
+    public static Fluido.Vidro Vidro; public static volatile bool Pincel; public static volatile int Modo;
+    /// <summary>Quanto a água obedece: 0 não reage a nada.</summary>
+    static volatile float genio = 1; public static string Genio { set => genio = value switch { "calma" => 0, "tempestade" => 2.2f, _ => 1 }; }
     public static bool Aberto => fio is { IsAlive: true };
     /// <summary>Lado por onde a tinta entra: 1 direita, -1 esquerda. As letras ficam do outro.</summary>
     public static int LadoDe(int s) { var r = new Random(s); r.Next(1000); r.Next(1000); return r.Next(2) * 2 - 1; }
@@ -45,11 +47,12 @@ static class Mar
 
     /// <summary>Empurra a água num ponto da tela. Velocidade em alturas de tela por segundo.</summary>
     public static void Mexer(double px, double py, double vx, double vy, double r, double tinta = 0, double tom = 1)
-    { if (Aberto && !pausa && fila.Count < 200) fila.Enqueue(new((Fluido.Fora + px / lw * (1 - 2 * Fluido.Fora)) * prop, Fluido.Fora + py / lh * (1 - 2 * Fluido.Fora), vx, vy, r, tinta, tom)); }
+    { if (Aberto && !pausa && fila.Count < 200 && (genio > 0 || tinta > 0)) fila.Enqueue(new((Fluido.Fora + px / lw * (1 - 2 * Fluido.Fora)) * prop, Fluido.Fora + py / lh * (1 - 2 * Fluido.Fora), vx * genio, vy * genio, r, tinta, tom)); }
 
     /// <summary>Uma gota cai: um pingo de tinta e um anel de redemoinhos.</summary>
     public static void Pingar(double px, double py, double forca = 1)
     {
+        if (genio == 0) return;
         double g = Random.Shared.NextDouble() * 6;
         for (int i = 0; i < 5; i++) { double a = g + i * Math.Tau / 5; Mexer(px + Math.Cos(a) * lh * .035, py + Math.Sin(a) * lh * .035, Math.Cos(a + .7) * .9 * forca, Math.Sin(a + .7) * .9 * forca, .03 * forca); }
         Mexer(px, py, 0, 0, .035 * forca, .9); Mexer(px, py, 0, 0, .016 * forca, .9, 0);
@@ -131,22 +134,28 @@ static class Mar
                 else
                 {
                     W.GetCursorPos(out var p); double mx = p.X - antes.X, my = p.Y - antes.Y, passo = Math.Sqrt(mx * mx + my * my) / h;
-                    if (passo > .0015 && !Calmo)
+                    if (passo > .0015 && Pincel)
+                    {
+                        double n = Math.Clamp(Math.Ceiling(passo / .006), 1, 24); // pingos juntos o bastante para virar um traço
+                        for (int i = 0; i < n; i++) Mexer(antes.X + mx * (i + .5) / n, antes.Y + my * (i + .5) / n, 0, 0, .011, .9);
+                    }
+                    if (passo > .0015 && genio > 0)
                     {
                         double vel = Math.Min(2.2, passo / dt) * .13, n = passo * h, partes = Math.Clamp(Math.Ceiling(passo / .04), 1, 6);
                         for (int i = 0; i < partes; i++) Mexer(antes.X + mx * (i + .5) / partes, antes.Y + my * (i + .5) / partes, mx / n * vel, my / n * vel, .045);
                     }
                     antes = p;
                     bool b = (W.GetAsyncKeyState(1) & 0x8000) != 0;
-                    if (b && !botao && !Calmo && W.Classe(W.GetForegroundWindow()) is "Progman" or "WorkerW") Pingar(p.X, p.Y);
+                    if (b && !botao && W.Classe(W.GetForegroundWindow()) is "Progman" or "WorkerW") Pingar(p.X, p.Y);
                     botao = b;
-                    if (!Calmo && som.Ler(agora) is var pico && pico > 0)
+                    if (genio > 1 && sorte.NextDouble() < dt * .8) { double a = sorte.NextDouble() * Math.Tau; Mexer(sorte.NextDouble() * w, sorte.NextDouble() * h, Math.Cos(a) * .5, Math.Sin(a) * .5, .14); } // rajada
+                    if (genio > 0 && som.Ler(agora) is var pico && pico > 0)
                     {
                         if (pico > media * 1.25f + .04f) { double a = sorte.NextDouble() * Math.Tau, k = Math.Min(1.1, (pico - media) * 3.2); Mexer(sorte.NextDouble() * w, sorte.NextDouble() * h, Math.Cos(a) * k, Math.Sin(a) * k, .09); }
                         media += (pico - media) * (float)Math.Min(1, dt * 6);
                     }
                     while (g.Count < Fluido.MaxGotas && fila.TryDequeue(out var q)) g.Add(q);
-                    calma = g.Count > 0 ? 0 : calma + dt;
+                    calma = g.Count > 0 ? 0 : calma + dt; if (secando <= 0) f.Vento = genio > 1 ? .05f : .012f;
                     f.Passo((float)dt, g);
                 }
                 // Mexeu, 60 quadros. Só a brisa, 30: ninguém vê a diferença e a placa descansa.

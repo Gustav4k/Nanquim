@@ -9,8 +9,11 @@ namespace Nanquim;
 /// <summary>O desenho do dia como imagem: vai para o papel de parede do Windows (outros monitores, Visão de Tarefas) e para as miniaturas.</summary>
 static class Papel
 {
-    /// <summary>Cada dia uma semente; "Outro desenho" soma.</summary>
-    public static int Semente => (int)(DateTime.Today - new DateTime(2020, 1, 1)).TotalDays * 31 + Config.Atual.Desenho * 7919;
+    /// <summary>Cada dia uma semente; "Outro desenho" soma. Uma palavra fixa a dela. O traço vai nos bits de cima.</summary>
+    public static int Semente => Com(Config.Atual.Palavra.Trim() is { Length: > 0 } p ? De(p) : (int)(DateTime.Today - new DateTime(2020, 1, 1)).TotalDays * 31 + Config.Atual.Desenho * 7919, Math.Max(0, Array.FindIndex(Fluido.Tracos, t => t.id == Config.Atual.Traco)));
+    public static int Com(int semente, int traco) => semente & 0xFFFFFFF | traco << 28;
+    /// <summary>A mesma palavra dá a mesma semente em qualquer PC, com ou sem maiúsculas.</summary>
+    public static int De(string palavra) { uint h = 2166136261; foreach (var c in palavra.Trim().ToLowerInvariant()) h = (h ^ c) * 16777619; return (int)(h & 0xFFFFFFF); }
     static readonly object trava = new();
 
     public static string Arquivo(Tema t, int semente, int w, int h)

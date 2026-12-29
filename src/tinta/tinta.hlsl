@@ -83,7 +83,7 @@ float cubica(Texture2D<float> t, float2 uv, float2 tam)
     float d = saturate(cubica(A, uv - Dt * Vel.SampleLevel(L, meio, 0) / r, Cor));
     for (int k = 0; k < N; k++) if (Gotas[k].tinta != 0)
     {
-        float2 q = p - Gotas[k].p; float f = exp(-dot(q, q) / (Gotas[k].r * Gotas[k].r * .5));
+        float2 q = p - Gotas[k].p; float f = Gotas[k].tinta > 1 ? smoothstep(Gotas[k].r, Gotas[k].r - .004, length(q)) : exp(-dot(q, q) / (Gotas[k].r * Gotas[k].r * .5)); // acima de 1, disco de borda firme
         d = lerp(d, Gotas[k].valor, saturate(Gotas[k].tinta * f));
     }
     d = lerp(d, B.SampleLevel(L, uv, 0), 1 - exp(-Volta * Dt));

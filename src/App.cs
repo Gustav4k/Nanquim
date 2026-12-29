@@ -34,6 +34,7 @@ class App : Application
             case "--bandeja": return Retratos.Bandejas(args.ElementAtOrDefault(1));
             case "--aviso": return Retratos.Aviso(args[1], args[2], int.Parse(args.ElementAtOrDefault(3) ?? "0"));
             case "--proprios": return Retratos.Proprios(args[1], args[2..]);
+            case "--tipos": return Retratos.Categorias();
             case "--opcoes": return Retratos.Opcoes(args[1], args.ElementAtOrDefault(2));
             case "--icones": return Retratos.Folha(args[1]);
             case "--gif": return Retratos.Gif(args[1]);
@@ -94,8 +95,9 @@ class App : Application
         foreach (var (a, b) in new (uint, uint)[] { (3, 3), (0x16, 0x17), (0x8017, 0x8018) })
             ganchos.Add(W.SetWinEventHook(a, b, IntPtr.Zero, aoEvento, 0, 0, 0x2));
 
+        if (Config.Atual.TemaAuto) Config.Atual.Tema = Config.Atual.TemaDaHora(DateTime.Now.Hour);
         Bandeja.Ligar(); Montar(); Clima.Mudou += Escrita.Reler; _ = Clima.Buscar(); Relogio(60, () => _ = Clima.Buscar()); // só vai à internet se a última previsão tiver 20 minutos ou tiver falhado
-        Relogio(20, () => { if (Papel.Semente != semente) Pintar(); }); // meia-noite: nasce outro desenho
+        Relogio(20, () => { TemaDoDia(); if (Papel.Semente != semente) Pintar(); }); // meia-noite: nasce outro desenho
         Catalogo.Atualizar(() => { Config.Salvar(); Gota?.Atualizar(); });
         Relogio(1, () => { Gota?.Vigiar(); }); Compativel.Conferir(); Atualizacao.Ligar();
         if (Teste)
@@ -122,11 +124,11 @@ class App : Application
     {
         semente = Papel.Semente; var t = T.Atual; int s = semente, w = W.GetSystemMetrics(0), h = W.GetSystemMetrics(1);
         // Com os ícones à vista a tinta os cobriria: fica só a imagem.
-        if (Config.Atual.TrocarPapel && Config.Atual.EsconderIcones) { Mar.Calmo = Config.Atual.TintaCalma; Mar.Abrir(s, t.Modo); Escrita.Ligar(); } else { Escrita.Desligar(); Mar.Fechar(); }
+        if (Config.Atual.TrocarPapel && Config.Atual.EsconderIcones) { Mar.Genio = Config.Atual.Genio; Mar.Pincel = Config.Atual.Pincel; Mar.Abrir(s, t.Modo); Escrita.Ligar(); } else { Escrita.Desligar(); Mar.Fechar(); }
         if (!Config.Atual.TrocarPapel) { Task.Run(() => Tentar("papel", () => Sistema.PorPapel(null, () => !saindo && !Config.Atual.TrocarPapel))); return; }
         Task.Run(() => Tentar("papel", () => { var arq = Papel.Arquivo(t, s, w, h); Sistema.PorPapel(arq, () => !saindo && Config.Atual.TrocarPapel && T.Atual == t); }));
     }
-    public static void OutroDesenho() { Config.Atual.Desenho++; Config.Salvar(); Pintar(); }
+    public static void Redesenhar() { Config.Salvar(); if (Papel.Semente != semente) Pintar(); }
 
     /// <summary>Monta a gota do zero com o tema atual. A tinta não recomeça: passa de uma matéria para a outra.</summary>
     static void Montar()
@@ -146,9 +148,11 @@ class App : Application
 
     public static void TrocarTema(string id)
     {
-        if (id == Config.Atual.Tema) return;
-        Config.Atual.Tema = id; Remontar();
+        var c = Config.Atual; if (Tema.Por(id).Claro) c.TemaClaro = id; else c.TemaEscuro = id;
+        if (id != c.TemaDaHora(DateTime.Now.Hour)) c.TemaAuto = false; // escolher à mão um tema da outra metade do dia vence o relógio
+        if (id != c.Tema) { c.Tema = id; Remontar(); } else Config.Salvar();
     }
+    public static void TemaDoDia() { var c = Config.Atual; if (c.TemaAuto && c.TemaDaHora(DateTime.Now.Hour) is var id && id != c.Tema) TrocarTema(id); }
 
     /// <summary>Remonta depois que o clique em curso terminar.</summary>
     public static void Remontar() => Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => { Config.Salvar(); Tentar("remontar", Montar); });

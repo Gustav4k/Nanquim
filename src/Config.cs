@@ -11,7 +11,15 @@ class Config
     public string Letra { get; set; } = "bloco"; // bloco | linha | pontos | livro
     public List<string> Escritos { get; set; } = ["hora", "data", "tempo", "mes", "musica", "nota"];
     public int Desenho { get; set; } // quantas vezes pediram outro desenho
-    public bool TintaCalma { get; set; }
+    public string Traco { get; set; } = "correnteza"; // um dos Fluido.Tracos
+    public string Palavra { get; set; } = ""; // com palavra, o desenho é sempre o dela
+    public string Genio { get; set; } = "viva"; // calma | viva | tempestade
+    public bool? TintaCalma { get; set; } // até a 2.4.0; vira Genio
+    public bool Pincel { get; set; }
+    public string Forma { get; set; } = "gota"; // gota | pedra | lamina
+    public bool TemaAuto { get; set; }
+    public string TemaClaro { get; set; } = "papel"; public string TemaEscuro { get; set; } = "noite";
+    public string TemaDaHora(int hora) => hora is >= 6 and < 18 ? TemaClaro : TemaEscuro;
     public bool DocaFixa { get; set; }
     public bool TrocarPapel { get; set; } = true;
     public bool EsconderIcones { get; set; } = true;
@@ -25,6 +33,8 @@ class Config
     public List<AppRef> Fixados { get; set; }
     public List<string> Ordem { get; set; } = []; // lugar de cada app na barra, fixado ou não
     public Dictionary<string, int> Usos { get; set; } = [];
+    public List<AppRef> Extras { get; set; } = []; // jogos postos à mão
+    public Dictionary<string, string> Categorias { get; set; } = []; // só os apps que a pessoa mudou de lugar
 
     public static readonly string Pasta = Environment.GetEnvironmentVariable("NANQUIM_DADOS")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NanquimDados");
@@ -36,7 +46,7 @@ class Config
     {
         Directory.CreateDirectory(Pasta);
         if (!File.Exists(Arquivo)) return;
-        try { Atual = JsonSerializer.Deserialize<Config>(File.ReadAllText(Arquivo)) ?? new(); if (Atual.Efeito is "funil" or "pecas") Atual.Efeito = "escorrer"; Atual.Tema = Nanquim.Tema.Por(Atual.Tema).Id; } // nomes da 1.x
+        try { Atual = JsonSerializer.Deserialize<Config>(File.ReadAllText(Arquivo)) ?? new(); if (Atual.Efeito is "funil" or "pecas") Atual.Efeito = "escorrer"; Atual.Tema = Nanquim.Tema.Por(Atual.Tema).Id; if (Atual.TintaCalma == true) Atual.Genio = "calma"; Atual.TintaCalma = null; } // nomes da 1.x
         catch (JsonException) { File.Copy(Arquivo, Arquivo + ".quebrado", true); }
     }
 

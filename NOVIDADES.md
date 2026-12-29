@@ -1,3 +1,19 @@
+# 2.4.1
+
+## Novidades
+- A lista de apps ganhou abas: Jogos, Windows e criação, e Utilidades. Botão direito num app o move de aba
+- Jogos da Steam e da Epic, atalhos da área de trabalho e jogos instalados sem atalho agora aparecem na lista. O que faltar entra em Adicionar jogo
+- Três desenhos novos para a tinta: Anéis, Cascata e Redemoinho
+- Palavra que vira desenho: escreva seu nome e a tinta nasce dele, sempre igual
+- Temperamento da tinta: Calma, Viva ou Tempestade
+- O mouse pinta: o rastro vira tinta e se desfaz na água
+- Tema acompanha o dia: claro das 6h às 18h, escuro à noite
+- Forma da barra: Gota, Pedra ou Lâmina
+
+## Correções
+- Com a tinta calma, abrir e mover janelas também não mexe mais na água
+- As miniaturas dos temas nos Ajustes acompanham o desenho novo
+
 # 2.4.0
 
 ## Novidades

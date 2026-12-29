@@ -85,6 +85,7 @@ static class Catalogo
         catch (IOException) { return Path.GetFileNameWithoutExtension(e); }
     });
 
+    public static void Reler(Action pronto) { lido = default; Atualizar(pronto); }
     public static void Atualizar(Action pronto = null)
     {
         if (DateTime.Now - lido < TimeSpan.FromMinutes(3)) return;
@@ -96,12 +97,13 @@ static class Catalogo
             foreach (var it in sh.NameSpace("shell:AppsFolder").Items())
             {
                 string id = it.Path, nome = it.Name, exe = it.ExtendedProperty("System.Link.TargetParsingPath") as string;
+                if (Tipos.DeLoja(id)) exe = null;
                 if (id == Explorador) exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
                 if (id.StartsWith("http") || (exe != null && !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !id.Contains('!'))) continue;
                 if (nome.Contains("ninstall") || nome.Contains("esinstalar")) continue;
                 l.Add(Batizar(new(nome, id, exe)));
             }
-            Apps = l.OrderBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
+            l.AddRange(Tipos.Soltos([.. l])); Tipos.Ler(l); Apps = l.OrderBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
             if (Config.Atual.Fixados == null) Config.Atual.Fixados = FixadosDoWindows(sh);
             else if (Config.Atual.Fixados.Any(a => Batizar(a) != a)) App.Ui(() => Config.Atual.Fixados = [.. Config.Atual.Fixados.Select(Batizar)]);
             if (pronto != null) App.Ui(pronto);
@@ -143,7 +145,7 @@ static class Catalogo
         if (icones.TryGetValue(a.Id, out var b)) { usar(b); return; }
         fila.Add(() =>
         {
-            var b = Cheio(W.Icone(a.Id == a.Exe ? a.Exe : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null);
+            var b = Cheio(W.Icone(Path.IsPathRooted(a.Id) ? a.Id : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null);
             if (b != null && Proprio.EhLogo(b)) b = Proprio.Achar(a.Exe);
             var i = Icones.Recortar(b ?? Inicial(a.Nome));
             icones[a.Id] = i;
@@ -193,8 +195,8 @@ static class Catalogo
     public static void Abrir(AppRef a)
     {
         Config.Atual.Usos[a.Id] = Config.Atual.Usos.GetValueOrDefault(a.Id) + 1;
-        App.Tentar("abrir " + a.Nome, () => Process.Start(a.Id == a.Exe
-            ? new ProcessStartInfo(a.Exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(a.Exe) }
+        App.Tentar("abrir " + a.Nome, () => Process.Start(Tipos.DeLoja(a.Id) ? new ProcessStartInfo(a.Id) { UseShellExecute = true } : Path.IsPathRooted(a.Id)
+            ? new ProcessStartInfo(a.Id) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(a.Exe) }
             : new ProcessStartInfo("explorer.exe", @"shell:AppsFolder\" + a.Id))?.Dispose());
     }
 }
