@@ -1,5 +1,5 @@
 # Confere a atualizacao de ponta a ponta, sem mouse nem teclado. -Instalador: instala e espera reabrir. -Botao: espera o aviso, le e aciona o botao.
-param([string]$Instalador, [string]$Botao, [string]$Espera, [string]$Foto, [switch]$Reabrir)
+param([string]$Instalador, [string]$Botao, [string]$Espera, [string]$Foto, [switch]$Reabrir, [switch]$PelosAjustes)
 Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
 $exe = "$env:LOCALAPPDATA\Programs\Nanquim\Nanquim.exe"
 function Diz($q, $ok) { "$(if ($ok) { 'ok    ' } else { 'FALHOU' }) $q" }
@@ -16,6 +16,13 @@ function Reabriu($antes, $versao) {
 if ($Instalador) { $antes = @(Abertos | ForEach-Object Id); Start-Process $Instalador '/S /ABRIR'; Reabriu $antes $Espera; exit }
 if ($Reabrir) { Start-Process $exe '--sair' -Wait; while ((Abertos).Count) { Start-Sleep -Milliseconds 300 }; Start-Process $exe } # reabrir antes de tudo sair nao abre nada
 $A = [Windows.Automation.AutomationElement]; $C = [Windows.Automation.PropertyCondition]; $j = $null; $t = [Diagnostics.Stopwatch]::StartNew()
+# A que foi deixada para depois tem de estar no topo dos Ajustes, e dali o aviso volta.
+if ($PelosAjustes) {
+  Start-Sleep 12; $bt = New-Object $C($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+  function Bt($n) { foreach ($p in Abertos) { foreach ($w in $A::RootElement.FindAll('Children', (New-Object $C($A::ProcessIdProperty, $p.Id)))) { if ($w.Current.Name -eq 'Nanquim') { $w.FindAll('Descendants', $bt) | Where-Object { $_.Current.Name -like $n } | Select-Object -First 1 } } } }
+  $inv = [Windows.Automation.InvokePattern]::Pattern; $b = $null; for ($k = 0; $k -lt 4 -and -not $b; $k++) { (Bt 'Ajustes').GetCurrentPattern($inv).Invoke(); Start-Sleep 2; $b = Bt 'Instalar o Nanquim*' } # a pagina fecha se alguem clicar em outra janela
+   Diz "nos Ajustes: $($b.Current.Name)" ([bool]$b); if (-not $b) { "       botoes a vista: $(@(Bt '*' | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'Tema|Procurar atual|Ajustes' }) -join ' | ')"; exit 1 }; $b.GetCurrentPattern($inv).Invoke()
+}
 while (-not $j -and $t.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 500; foreach ($p in Abertos) { foreach ($w in $A::RootElement.FindAll('Children', (New-Object $C($A::ProcessIdProperty, $p.Id)))) { if ($w.Current.Name -like 'Saiu o Nanquim*') { $j = $w } } } }
 Diz "aviso apareceu em $([int]$t.Elapsed.TotalSeconds) s" ([bool]$j); if (-not $j) { exit 1 }
 Start-Sleep 2; $j.FindAll('Descendants', (New-Object $C($A::ControlTypeProperty, [Windows.Automation.ControlType]::Text))) | ForEach-Object { '       ' + $_.Current.Name }

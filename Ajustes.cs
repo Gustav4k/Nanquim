@@ -11,8 +11,10 @@ namespace Nanquim;
 class Ajustes : Pagina
 {
     readonly List<UIElement> partes = []; readonly Dictionary<string, Border> quadros = [];
+    readonly Situacao situacao = new(); readonly TextBlock qual = U.Txt("", T.TxtM, T.SobreDestaque, FontWeights.SemiBold); readonly Peca pendente;
     public Ajustes() : base("ajustes")
     {
+        pendente = new Peca(qual, "Instalar atualização", Atualizacao.Retomar, T.Atual.Destaque, T.Atual.Destaque) { Height = 52, Margin = new(0, 0, 0, 4), Visibility = Visibility.Collapsed };
         Padding = new(14, 14, 10, 2); var cfg = Config.Atual;
         var temas = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0) };
         foreach (var t in Tema.Todos)
@@ -39,7 +41,7 @@ class Ajustes : Pagina
         foreach (var e in new[] {
             Liga("Tinta na área de trabalho", "Desligada, volta o seu papel de parede", () => cfg.TrocarPapel, v => { cfg.TrocarPapel = v; App.Remontar(); }, m),
             Liga("Tinta calma", "Só a correnteza, sem reagir a nada", () => cfg.TintaCalma, v => Mar.Calmo = cfg.TintaCalma = v, m),
-            Liga("Doca sempre aberta", "A gota não encolhe e as janelas dão espaço", () => cfg.DocaFixa, v => { cfg.DocaFixa = v; App.Remontar(); }, m),
+            Liga("Doca sempre aberta", "A gota não encolhe quando o mouse sai", () => cfg.DocaFixa, v => { cfg.DocaFixa = v; App.Remontar(); }, m),
             Liga("Ícones em preto e branco", "A cor aparece no app em uso", () => cfg.IconesPB, v => { cfg.IconesPB = v; App.Remontar(); }, m),
             Liga("Esconder ícones da área de trabalho", "Nada é apagado: voltam ao desligar", () => cfg.EsconderIcones, v => { cfg.EsconderIcones = v; App.Remontar(); }, m),
             Liga("Contorno nas janelas", "Mais forte na janela em uso", () => cfg.Bordas, v => { cfg.Bordas = v; Sistema.PintarBordas(v ? T.Atual : null); }, m),
@@ -51,13 +53,16 @@ class Ajustes : Pagina
         var acha = U.Txt("Procurar atualização", T.TxtM, peso: FontWeights.SemiBold);
         var versao = new Peca(U.Coluna(1, acha, U.Txt($"Você está na {Atualizacao.Minha}", T.TxtP, T.TextoSuave)), "Procurar atualização", async () => { acha.Trocar("Procurando"); var r = await Atualizacao.Procurar(true); acha.Trocar(r); if (r.StartsWith("Saiu")) { App.Gota.Recolher(); Atualizacao.Mostrar(); } }) { Height = 58, Margin = m };
         liga.Children.Add(versao);
-        partes.AddRange([Titulo("Matéria"), temas, Titulo("Letra da hora"), letras, Titulo("Escrito na água"), escritos, campos, Titulo("Ao minimizar uma janela"), efeitos, Titulo("Comportamento"), liga]);
+        partes.AddRange([pendente, Titulo("Situação do PC"), situacao, Titulo("Matéria"), temas, Titulo("Letra da hora"), letras, Titulo("Escrito na água"), escritos, campos, Titulo("Ao minimizar uma janela"), efeitos, Titulo("Comportamento"), liga]);
         var p = new StackPanel { Margin = new(0, 0, 4, 8) }; foreach (var e in partes) p.Children.Add(e);
-        Child = new Rolo { Content = p };
+        Child = new Rolo { Content = p }; Cada(2, situacao.Ler);
     }
 
     public override void AoAbrir()
     {
+        situacao.Ler();
+        var v = Atualizacao.Disponivel; pendente.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible;
+        if (v != null) { qual.Text = $"Instalar o Nanquim {v.Numero}"; AutomationProperties.SetName(pendente, qual.Text); }
         Mov.Cascata(partes.Take(8), 40, 26, 60);
         if (quadros["noite"].Background is ImageBrush) return;
         int s = Papel.Semente, w = W.GetSystemMetrics(0), h = W.GetSystemMetrics(1);

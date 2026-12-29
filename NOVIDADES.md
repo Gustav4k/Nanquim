@@ -1,3 +1,13 @@
+# 2.1.3
+
+## Novidades
+- Nos Ajustes, a Situação do PC mostra processador, memória, espaço e saúde dos discos, e avisa o que pede atenção
+- Deixou a atualização para depois? Ela fica no topo dos Ajustes, para você instalar quando quiser
+
+## Correções
+- A barra ficou menor e não cobre mais o programa em uso
+- As janelas do Nanquim agora são opacas: o que está atrás não atrapalha mais a leitura
+
 # 2.1.2
 
 ## Correções

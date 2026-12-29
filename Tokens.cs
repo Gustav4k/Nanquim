@@ -14,7 +14,7 @@ static class Primitivo
 
 // Camada 2: papéis. Cada tema preenche os mesmos papéis.
 record Tema(string Id, int Modo, string Nome, string Frase, bool Claro,
-    string Vidro,        // a gota quando há uma janela atrás; sobre a tinta quem faz o vidro é o sombreador
+    string Vidro,        // a gota aberta ou com uma janela atrás, sempre opaca; sobre a tinta quem faz o vidro é o sombreador
     string Solido,       // menus e dicas
     string Fio, string Texto, string TextoSuave, string Destaque, string SobreDestaque,
     string Hover, string Ativo, string Trilho, string BordaFrente, string BordaFundo)
@@ -23,13 +23,13 @@ record Tema(string Id, int Modo, string Nome, string Frase, bool Claro,
     static string E(int p) => Primitivo.Escuro(p);
     public static readonly Tema[] Todos =
     [
-        new("noite", 0, "Noite", "Água preta, tinta branca", false, "#EB0B0B0C", Primitivo.Carvao, C(14),
+        new("noite", 0, "Noite", "Água preta, tinta branca", false, "#FF0B0B0C", Primitivo.Carvao, C(14),
             Primitivo.Branco, Primitivo.Prata, Primitivo.Branco, Primitivo.Tinta, C(13), C(22), C(16), Primitivo.Branco, Primitivo.Grafite),
-        new("papel", 1, "Papel", "Papel branco, tinta preta", true, "#F2F7F7F8", Primitivo.Neve, E(12),
+        new("papel", 1, "Papel", "Papel branco, tinta preta", true, "#FFF7F7F8", Primitivo.Neve, E(12),
             Primitivo.Tinta, Primitivo.Gelo, Primitivo.Tinta, Primitivo.Branco, E(7), E(13), E(12), Primitivo.Tinta, Primitivo.Prata),
-        new("fumaca", 2, "Fumaça", "Véus cinza, sem nenhuma borda", false, "#EB1C1C1F", Primitivo.Cinza, C(16),
+        new("fumaca", 2, "Fumaça", "Véus cinza, sem nenhuma borda", false, "#FF1C1C1F", Primitivo.Cinza, C(16),
             Primitivo.Branco, Primitivo.Bruma, Primitivo.Bruma, Primitivo.Tinta, C(11), C(20), C(15), Primitivo.Prata, Primitivo.Fumo),
-        new("mercurio", 3, "Mercúrio", "Metal líquido, reflexos fortes", true, "#F2E9E9EC", Primitivo.Aluminio, E(16),
+        new("mercurio", 3, "Mercúrio", "Metal líquido, reflexos fortes", true, "#FFE9E9EC", Primitivo.Aluminio, E(16),
             Primitivo.Preto, Primitivo.Chumbo, Primitivo.Preto, Primitivo.Branco, E(9), E(16), E(14), Primitivo.Preto, Primitivo.Prata),
     ];
     public static Tema Por(string id) => Todos.FirstOrDefault(t => t.Id == id) ?? Todos[id == "branco" ? 1 : 0]; // "preto" e "branco" são da 1.x
@@ -59,9 +59,9 @@ static class T
     // Espaço (base 4), raio, tamanho
     public const double Vao = 4, Margem = 6;
     public const double RaioPeca = 14, RaioGota = 30;
-    // Rodapé que as janelas maximizadas deixam livre: a altura da barra do Windows, ou a da doca se ela fica aberta.
-    public static double BarraReserva => Config.Atual.DocaFixa ? 74 : 48;
-    public const double PecaAltura = 48;
+    // Rodapé que as janelas maximizadas deixam livre: o de uma barra comum. A doca aberta, com ícone levantado e onda, tem de caber nele.
+    public const double BarraReserva = 48;
+    public const double PecaAltura = 36;
     public const double Celula = 96;
     public static double Celulas(double n) => n * (Celula + Vao) - Vao;
 

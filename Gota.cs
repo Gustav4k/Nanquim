@@ -19,7 +19,7 @@ class Gota : Window
     {
         public AppRef App; public List<Jan> Jans = []; public Peca Peca; public Grid Img; public Image Viva; public Border Marca; public FrameworkElement Caixa; public bool Pisca; public int Pulos;
     }
-    const double Pe = 6, LargPagina = 860, AltPagina = 624, AltLinha = 62;
+    const double Pe = 3, LargPagina = 860, AltPagina = 624, AltLinha = 42;
     readonly Grid raiz = new(), miolo = new() { VerticalAlignment = VerticalAlignment.Bottom }, paginas = new(); readonly Vidro forma = new();
     readonly StackPanel doca = new() { Orientation = Orientation.Horizontal }; readonly FrameworkElement linha, descanso; readonly StackPanel bolinhas = new() { Orientation = Orientation.Horizontal };
     readonly List<Item> itens = [];
@@ -32,7 +32,7 @@ class Gota : Window
 
     static double Tw => SystemParameters.PrimaryScreenWidth; static double Th => SystemParameters.PrimaryScreenHeight;
     double Cx => (Left + Width / 2) * T.Dpi; double Cy => (Top + Height - Pe - h / 2) * T.Dpi;
-    public double AltoDoca => AltLinha + Pe;
+    public double AltoDoca => AltLinha + Pe; public double Topo => h + Pe + bossa;
     public Estado Fase => estado; public string PaginaAberta => estado == Estado.Aberta ? pagina?.Id : null;
     static double AltP => Math.Min(AltPagina, Th - AltLinha - 40);
 
@@ -45,18 +45,18 @@ class Gota : Window
         paginas.Width = Math.Min(LargPagina, Tw - 24); paginas.Height = AltP; paginas.Margin = new(0, 0, 0, Pe + AltLinha); paginas.Visibility = Visibility.Collapsed; miolo.Height = Height;
 
         Peca Botao(string pag, UIElement e, string nome, string dica) { var p = new Peca(e, nome, () => Alternar(pag)) { Height = T.PecaAltura, MinWidth = T.PecaAltura, ToolTip = dica }; botoes.TryAdd(pag, p); return p; }
-        var marca = new Marca(20, T.Texto);
+        var marca = new Marca(16, T.Texto);
         var ini = Botao("apps", marca, "Abrir apps", App.AtalhoLivre ? "Apps e busca (Alt+Espaço)" : "Apps e busca"); ini.MouseEnter += (_, _) => marca.Ondular();
-        seta = new Peca(U.Ico("\uE70E", 14), "Apps escondidos", () => lista.Alternar()) { Width = 32, Height = T.PecaAltura, ToolTip = "Apps que rodam escondidos, perto do relógio" }; lista = new(seta);
-        somIco = U.Ico("\uE767", 17); somTxt = U.Txt("", 13, peso: FontWeights.SemiBold); redeIco = U.Ico("\uE701", 17);
+        seta = new Peca(U.Ico("\uE70E", 12), "Apps escondidos", () => lista.Alternar()) { Width = 28, Height = T.PecaAltura, ToolTip = "Apps que rodam escondidos, perto do relógio" }; lista = new(seta);
+        somIco = U.Ico("\uE767", 15); somTxt = U.Txt("", 12, peso: FontWeights.SemiBold); redeIco = U.Ico("\uE701", 15);
         var est = U.Linha(9, redeIco, somIco, somTxt);
         W.GetSystemPowerStatus(out var en);
-        if ((en.Bateria & 128) == 0 && en.Pct <= 100) { est.Children.Add(bateria = U.Txt("", 13, peso: FontWeights.SemiBold)); bateria.Margin = new(9, 0, 0, 0); }
-        hora = U.Txt("", 17, peso: FontWeights.SemiBold, grande: true); data = U.Txt("", 11, T.TextoSuave); hora.HorizontalAlignment = data.HorizontalAlignment = HorizontalAlignment.Center;
+        if ((en.Bateria & 128) == 0 && en.Pct <= 100) { est.Children.Add(bateria = U.Txt("", 12, peso: FontWeights.SemiBold)); bateria.Margin = new(9, 0, 0, 0); }
+        hora = U.Txt("", 14, peso: FontWeights.SemiBold, grande: true); data = U.Txt("", 10, T.TextoSuave); hora.HorizontalAlignment = data.HorizontalAlignment = HorizontalAlignment.Center;
         var agora = Botao("agora", U.Linha(14, est, U.Coluna(-2, hora, data)), "Agora", "Música, rede, avisos e calendário. Role para mudar o volume."); agora.Padding = new(12, 0, 12, 0);
         agora.MouseWheel += (_, e) => { W.Teclas(e.Delta > 0 ? 0xAF : 0xAE); Dispatcher.BeginInvoke(LerEstado, DispatcherPriority.Background); };
-        var ajustes = Botao("ajustes", U.Ico("\uE713", 17), "Ajustes", "Ajustes do Nanquim");
-        Border Risco() => new() { Width = 1, Height = 22, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
+        var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes", "Ajustes do Nanquim");
+        Border Risco() => new() { Width = 1, Height = 18, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
         var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 420), Child = doca };
         linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), agora, ajustes, seta);
         linha.HorizontalAlignment = HorizontalAlignment.Center; linha.VerticalAlignment = VerticalAlignment.Bottom; linha.Height = AltLinha; linha.Margin = new(0, 0, 0, Pe); linha.Opacity = 0; linha.IsHitTestVisible = false;
@@ -150,12 +150,12 @@ class Gota : Window
         Vivo.Descoberta(d); VerFundo(); Medir();
     }
 
-    // Sobre a tinta o vidro é da placa de vídeo; com uma janela atrás a gota escurece, senão o texto some.
+    // Fechada, sobre a tinta, o vidro é da placa de vídeo. Com página aberta ou janela atrás a gota é opaca, senão o texto some.
     bool? denso;
     void VerFundo(List<Jan> jans = null)
     {
         double lx = Math.Max(aw, w) / 2 + 6, ly = Math.Max(ah, h) + Pe + 4; int x0 = (int)(Cx - lx * T.Dpi), x1 = (int)(Cx + lx * T.Dpi), y0 = (int)((Th - ly) * T.Dpi);
-        bool sim = !T.Retrato && (!Mar.Aberto || (jans ?? Janelas.Listar()).Any(j => !W.IsIconic(j.H) && W.Moldura(j.H) is var m && m.L < x1 && m.R > x0 && m.B > y0 && m.T < Th * T.Dpi));
+        bool sim = estado == Estado.Aberta || !T.Retrato && (!Mar.Aberto || (jans ?? Janelas.Listar()).Any(j => !W.IsIconic(j.H) && W.Moldura(j.H) is var m && m.L < x1 && m.R > x0 && m.B > y0 && m.T < Th * T.Dpi));
         if (sim == denso) return;
         denso = sim; forma.Densa(sim);
     }
@@ -398,10 +398,10 @@ class Gota : Window
         var it = new Item { App = app };
         // Duas camadas: a cinza fica, a colorida aparece com o mouse em cima ou com o app em uso.
         var cinza = new Image(); it.Viva = new Image { Opacity = Config.Atual.IconesPB ? 0 : 1 };
-        it.Img = new Grid { Width = 34, Height = 34, Margin = new(0, 0, 0, 4), VerticalAlignment = VerticalAlignment.Center, Children = { cinza, it.Viva } };
+        it.Img = new Grid { Width = 26, Height = 26, Margin = new(0, 0, 0, 3), VerticalAlignment = VerticalAlignment.Center, Children = { cinza, it.Viva } };
         RenderOptions.SetBitmapScalingMode(cinza, BitmapScalingMode.HighQuality); RenderOptions.SetBitmapScalingMode(it.Viva, BitmapScalingMode.HighQuality);
         Catalogo.Icone(app, b => { it.Viva.Source = b; if (Config.Atual.IconesPB) cinza.Source = Icones.Cinza(b); });
-        it.Marca = new Border { Height = 4, Width = 0, CornerRadius = new(2), Margin = new(0, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center };
+        it.Marca = new Border { Height = 3, Width = 0, CornerRadius = new(2), Margin = new(0, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center };
         it.Peca = new Peca(new Grid { Width = T.PecaAltura, Height = T.PecaAltura, Children = { it.Img, it.Marca } }, app.Nome, () => Clicar(it)) { Width = T.PecaAltura, Height = T.PecaAltura, Padding = new(0) };
         ToolTipService.SetPlacement(it.Peca, System.Windows.Controls.Primitives.PlacementMode.Top);
         it.Caixa = new Border { Child = it.Peca, Width = 0, Padding = new(T.Vao / 2, 0, T.Vao / 2, 0) };
@@ -428,12 +428,12 @@ class Gota : Window
         int n = c == null ? -9 : itens.IndexOf(c);
         for (int i = 0; i < itens.Count; i++)
         {
-            int d = n < 0 ? 99 : i - n; double e = d == 0 ? 1.24 : 1, x = d == 0 || Math.Abs(d) > 3 ? 0 : Math.Sign(d) * (7.0 - 2 * Math.Abs(d));
+            int d = n < 0 ? 99 : i - n; double e = d == 0 ? 1.14 : 1, x = d == 0 || Math.Abs(d) > 3 ? 0 : Math.Sign(d) * (4.0 - 1 * Math.Abs(d));
             var (s, t) = itens[i].Img.Mexer();
             if (itens[i].Pulos == 0) { s.Anima(ScaleTransform.ScaleXProperty, e, T.Medio, U.Mola); s.Anima(ScaleTransform.ScaleYProperty, e, T.Medio, U.Mola); }
-            t.Anima(TranslateTransform.YProperty, d == 0 ? -8 : 0, T.Medio, U.Mola); t.Anima(TranslateTransform.XProperty, x, T.Medio);
+            t.Anima(TranslateTransform.YProperty, d == 0 ? -2 : 0, T.Medio, U.Mola); t.Anima(TranslateTransform.XProperty, x, T.Medio);
         }
-        alvoBossa = c != null && estado == Estado.Doca ? 13 : 0; if (c != null) { alvoOnde = Centro(c) - Width / 2; if (bossa < 1) onde = alvoOnde; }
+        alvoBossa = c != null && estado == Estado.Doca ? 2 : 0; if (c != null) { alvoOnde = Centro(c) - Width / 2; if (bossa < 1) onde = alvoOnde; }
         Acordar();
     }
 

@@ -236,7 +236,7 @@ static class Retratos
             var f = new Fluido(w, h); f.Modo = Fluido.Modos.De(T.Atual.Modo); f.Pronto(semente); f.ComLetras = 1;
             f.Letras(Escrita.Mascara(new(DateTime.Today.AddHours(14).AddMinutes(27), letra, [.. Escrita.Escritos.Select(e => e.id)], "27° em Brasília, parcialmente nublado", "Clair de Lune\nClaude Debussy", "Comprar tinta e papel de arroz", [12, 48, 71]), w, h, f.Lado));
             var g = App.Gota = new Gota { Left = -6000 }; var cr = Stopwatch.StartNew(); g.Show(); g.Left = -6000;
-            var pulso = Stopwatch.StartNew(); long pior = 0; App.Relogio(.03, () => { pior = Math.Max(pior, pulso.ElapsedMilliseconds); pulso.Restart(); });
+            var pulso = Stopwatch.StartNew(); long pior = 0; double topo = 0; App.Relogio(.015, () => { if (g.Fase == Gota.Estado.Doca) topo = Math.Max(topo, g.Topo); pior = Math.Max(pior, pulso.ElapsedMilliseconds); pulso.Restart(); });
             void Foto(string nome)
             {
                 var p0 = pior; var v = Mar.Vidro; v.X = w / 2; v.Y = (float)(h - 6 - v.My); f.Lente = v;
@@ -258,10 +258,10 @@ static class Retratos
             Depois(2.5, () => { Foto("1-repouso"); pior = 0; g.Mostrar(Gota.Estado.Doca);
             Depois(.09, () => { Foto("2a-escorrendo");
             Depois(1.6, () => { Registro.Nota($"{tema}: abrir a doca {pior} ms"); pior = 0; g.Destacar(3);
-            Depois(1.0, () => { Foto("2-doca"); Registro.Nota($"{tema}: arrastar {g.ProvaDeArrasto(() => { g.UpdateLayout(); Foto("2b-arrastando"); })}"); g.Destacar(-1); g.Abrir("apps");
+            Depois(1.0, () => { Foto("2-doca"); Registro.Nota($"{tema}: doca chega a {topo:0.0} de {T.BarraReserva}, {(topo > 40 && topo <= T.BarraReserva ? "ok" : "FALHA, cobre a janela")}"); Registro.Nota($"{tema}: arrastar {g.ProvaDeArrasto(() => { g.UpdateLayout(); Foto("2b-arrastando"); })}"); g.Destacar(-1); g.Abrir("apps");
             Depois(.12, () => { Foto("3a-crescendo");
             Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
-            Depois(2.0, () => { Registro.Nota($"{tema}: abrir agora {pior} ms"); Foto("4-agora"); Rolagem("agora"); pior = 0; Depois(1, () => { g.Abrir("ajustes");
+            Depois(2.0, () => { Registro.Nota($"{tema}: abrir agora {pior} ms"); Foto("4-agora"); Rolagem("agora"); pior = 0; Depois(1, () => { Atualizacao.Fingir(); g.Abrir("ajustes");
             Depois(3.0, () => { Foto("5-ajustes");
                 Rolagem("ajustes");
                 Registro.Nota($"{tema}: abrir ajustes {pior} ms"); Sobre(true);
@@ -387,6 +387,7 @@ static class Autoteste
         Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
         Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");
         Ok(Proprio.Projeto(@"C:\P\Nyx\node_modules\electron\dist\electron.exe") == @"C:\P\Nyx" && Proprio.Projeto(@"C:\P\Nyx.exe") == null, "ícone próprio: acha o projeto");
+        Ok(Situacao.Atencao(60, 20, [("C:", 30)], [("SSD", 0)], false, 3).Count == 0 && Situacao.Atencao(95, 95, [("C:", 5)], [("SSD", 2)], true, 20).Count == 5, "situação do PC: calada quando está tudo bem, avisa cada problema");
         const string Pub = "{\"tag_name\":\"v9.1.0\",\"body\":\"- solto\\r\\n## Correções\\r\\n- **um** [bug](http://x)\",\"assets\":[{\"name\":\"N.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"" + Atualizacao.Repo + "/releases/download/v9.1.0/N.exe\"}]}";
         var ver = Versao.Ler(Pub);
         Ok(ver is { Bytes: 5, Sha: "AB" } && ver.Numero > Atualizacao.Minha && ver.Novo is ["solto"] && ver.Consertos is ["um bug"], "atualização: lê versão, novidades e correções");

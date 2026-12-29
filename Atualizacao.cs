@@ -50,7 +50,8 @@ static class Atualizacao
     public static readonly Version Minha = Limpa(Assembly.GetExecutingAssembly().GetName().Version);
     static Version Limpa(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));
     static readonly HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10), DefaultRequestHeaders = { { "User-Agent", "Nanquim" } } };
-    static Versao pronta; static AvisoVersao aviso; static bool vendo;
+    static Versao pronta; public static Versao Disponivel { get; private set; } // continua valendo depois de adiada
+    static AvisoVersao aviso; static bool vendo;
 
     public static void Ligar()
     {
@@ -72,6 +73,7 @@ static class Atualizacao
                 App.Tentar("limpar instaladores", () => { foreach (var a in Directory.GetFiles(Config.Pasta, "Nanquim-Setup*")) File.Delete(a); });
                 return "Você já tem a mais nova";
             }
+            Disponivel = v;
             // Deixou para depois: volta amanhã, ou antes se sair outra mais nova.
             if (!pedido && Config.Atual.AdiadaVersao == v.Numero.ToString() && DateTime.Now < Config.Atual.AdiadaAte) return "";
             pronta = v; Mostrar(); return "Saiu a " + v.Numero;
@@ -81,12 +83,16 @@ static class Atualizacao
         finally { vendo = false; }
     }
 
+    public static void Fingir() => Disponivel = new(new(9, 9, 9), [], [], "", "", 1); // só para as fotos
+    /// <summary>A pessoa resolveu instalar a que tinha adiado.</summary>
+    public static void Retomar() { Registro.Nota("atualização: retomada nos Ajustes"); pronta = Disponivel; App.Gota?.Recolher(); Mostrar(); }
+
     /// <summary>Com jogo em tela cheia ou uma página aberta, espera a vez.</summary>
     public static void Mostrar()
     {
         if (aviso != null && App.Gota != null) aviso.Visibility = App.Gota.Escondida ? Visibility.Hidden : Visibility.Visible;
         if (pronta == null || aviso != null || App.Gota is not { Escondida: false, PaginaAberta: null }) return;
-        var v = pronta; aviso = new AvisoVersao(v); aviso.Closed += (_, _) => aviso = null; aviso.Show();
+        var v = pronta; aviso = new AvisoVersao(v); aviso.Closed += (_, _) => aviso = null; aviso.Show(); Registro.Nota("atualização: aviso da " + v.Numero);
     }
 
     public static void Adiar(Versao v) { pronta = null; Config.Atual.AdiadaVersao = v.Numero.ToString(); Config.Atual.AdiadaAte = DateTime.Now.AddDays(1); Config.Salvar(); }
@@ -137,7 +143,7 @@ class AvisoVersao : Window
         var trilho = new Border { Height = 4, CornerRadius = new(2), Background = T.Trilho, Child = cheio, Margin = new(0, 0, 0, 12), Visibility = Visibility.Collapsed };
         TextBlock Rotulo(string s) { var t = U.Txt(s, 14, peso: FontWeights.SemiBold); t.HorizontalAlignment = HorizontalAlignment.Center; return t; }
         var rotulo = Rotulo("Instalar agora"); rotulo.Foreground = T.Tinta(T.Atual.SobreDestaque);
-        depois = new Peca(Rotulo("Deixar para depois"), "Deixar para depois", () => { Atualizacao.Adiar(v); Sumir(); }, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0), ToolTip = "Lembro de novo amanhã" };
+        depois = new Peca(Rotulo("Deixar para depois"), "Deixar para depois", () => { Atualizacao.Adiar(v); Sumir(); }, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0), ToolTip = "Lembro de novo amanhã. Enquanto isso, ela espera no topo dos Ajustes." };
         instalar = new Peca(rotulo, "Instalar agora", null, T.Atual.Destaque, T.Atual.Destaque) { Height = 48 };
         instalar.Click += async (_, _) =>
         {
