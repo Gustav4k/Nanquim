@@ -17,6 +17,7 @@ O servidor do GitHub não tem a barra do Windows 11, monitor nem alguém usando.
 | `fechar.ps1` | Fechar, minimizar e restaurar pela barra, com programa de administrador e com pergunta ao fechar; opções do botão direito na lista de apps | Usa o mouse de verdade |
 | `teclado.ps1` | O idioma na barra acompanha a janela, e o menu troca sem tirar o foco | Precisa de dois teclados instalados |
 | `flutuantes.ps1` | Ilha, mascote e miniplayer não contam como janela na barra | Precisa da barra ligada |
+| `menus.ps1` | Todo menu, lista e página da barra fecha com clique fora e com Esc, sem tirar o foco | Usa o mouse de verdade |
 | `opcoes.ps1` | "Abrir local do arquivo" e "Desinstalar" agem de verdade | Abre janelas do Windows |
 | `desinstalar.ps1` | Desinstalar não deixa nada além dos ajustes | Instala e desinstala no PC |
 | `arrastar.ps1`, `lista.ps1` | Arrastar apps e clicar nos apps escondidos | Usam o mouse de verdade |

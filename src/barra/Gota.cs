@@ -57,6 +57,7 @@ class Gota : Window
         agora.MouseWheel += (_, e) => { W.Teclas(e.Delta > 0 ? 0xAF : 0xAE); Dispatcher.BeginInvoke(LerEstado, DispatcherPriority.Background); };
         tecIdioma = U.Txt("", 13, peso: FontWeights.SemiBold, grande: true); tecQual = U.Txt("", 10, T.TextoSuave); tecIdioma.HorizontalAlignment = tecQual.HorizontalAlignment = HorizontalAlignment.Center;
         teclado = new Peca(U.Coluna(-2, tecIdioma, tecQual), "Teclado", EscolherTeclado) { Width = 48, Height = T.PecaAltura, Visibility = Visibility.Collapsed };
+        teclado.PreviewMouseLeftButtonDown += (_, _) => tecPular = tecAberto || Environment.TickCount64 - tecFechou < 250;
         var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes", "Ajustes do Nanquim");
         Border Risco() => new() { Width = 1, Height = 18, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
         var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 470), Child = doca };
@@ -251,11 +252,13 @@ class Gota : Window
         if (muda) { teclado.Visibility = tecSo.Visibility = ha ? Visibility.Visible : Visibility.Collapsed; Medir(); }
     }
 
+    long tecFechou; bool tecPular, tecAberto; // o clique que fecha o menu não pode abri-lo de novo
     void EscolherTeclado()
     {
+        if (tecPular) { tecPular = false; return; }
         var dona = estado == Estado.Aberta ? this.H() : ultimaFrente; // o clique e o menu já tiraram o foco dela
         var m = U.Menu([.. Teclado.Todos().Select(u => ((u == tec ? "✓  " : "") + u.Nome, (Action)(async () => { W.SetForegroundWindow(dona); await Task.Delay(120); Teclado.Trocar(Teclado.Foco(), u); })))]);
-        m.Closed += (_, _) => W.SetForegroundWindow(dona); // quem digitava continua digitando
+        tecAberto = true; m.Closed += (_, _) => { tecAberto = false; tecFechou = Environment.TickCount64; }; // Closed só vem no fim da animação
         m.PlacementTarget = teclado; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top; m.IsOpen = true;
     }
 
@@ -521,6 +524,9 @@ class Gota : Window
 
     // ---------- Convivência com o Windows ----------
     public bool Escondida => escondida;
+
+    /// <summary>Menu fechado sem escolha: o foco volta para o programa em uso.</summary>
+    public void Devolver() { if (estado != Estado.Aberta && ultimaFrente != IntPtr.Zero && !W.IsIconic(ultimaFrente)) W.SetForegroundWindow(ultimaFrente); }
 
     public void Vigiar()
     {

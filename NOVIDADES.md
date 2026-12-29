@@ -1,3 +1,10 @@
+# 2.3.1
+
+## Correções
+- Os menus da barra fecham quando você clica fora, aperta Esc ou troca de janela
+- Clicar de novo no idioma do teclado fecha o menu em vez de abri-lo outra vez
+- Ao fechar um menu sem escolher nada, você continua digitando onde estava
+
 # 2.3.0
 
 ## Novidades

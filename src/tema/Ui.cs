@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 namespace Nanquim;
 
 static class U
@@ -60,14 +61,37 @@ static class U
     public static ContextMenu Menu(params (string nome, Action faz)[] itens)
     {
         var m = new ContextMenu();
-        m.Opened += (_, _) => MenusAbertos++; m.Closed += (_, _) => MenusAbertos--;
+        var olho = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) }; bool escolheu = false;
+        // A barra não toma o foco, então o WPF não fica sabendo do clique em outro programa: quem fecha somos nós.
+        int[] teclas = [1, 2, 4, 0x1B]; var apertado = new bool[4]; IntPtr frente = IntPtr.Zero;
+        static bool Nossa(IntPtr h) { W.GetWindowThreadProcessId(h, out var pid); return pid == Environment.ProcessId; }
+        olho.Tick += (_, _) =>
+        {
+            bool fora = false; W.GetCursorPos(out var p);
+            for (int i = 0; i < 4; i++)
+            {
+                int e = W.GetAsyncKeyState(teclas[i]); bool agora = (e & 0x8000) != 0, novo = !apertado[i] && (agora || (e & 1) != 0); apertado[i] = agora;
+                if (novo && (i == 3 || !Dentro(m, p))) fora = true;
+            }
+            var f = W.GetForegroundWindow(); if (f != frente) { fora |= f != IntPtr.Zero && !Nossa(f); frente = f; }
+            if (fora) m.IsOpen = false;
+        };
+        m.Opened += (_, _) => { MenusAbertos++; frente = W.GetForegroundWindow(); for (int i = 0; i < 4; i++) apertado[i] = (W.GetAsyncKeyState(teclas[i]) & 0x8000) != 0; olho.Start(); };
+        m.Closed += async (_, _) => { MenusAbertos--; olho.Stop(); await Task.Delay(120); if (!escolheu && Nossa(W.GetForegroundWindow())) App.Gota?.Devolver(); };
         foreach (var (n, f) in itens)
         {
             var i = new MenuItem { Header = new TextBlock { Text = n, MaxWidth = 340, TextTrimming = TextTrimming.CharacterEllipsis } };
-            i.Click += (_, _) => App.Tentar(n, f);
+            i.Click += (_, _) => { escolheu = true; App.Tentar(n, f); };
             m.Items.Add(i);
         }
         return m;
+    }
+
+    static bool Dentro(ContextMenu m, W.POINT p)
+    {
+        if (PresentationSource.FromVisual(m) == null) return false;
+        Point a = m.PointToScreen(new()), b = m.PointToScreen(new(m.ActualWidth, m.ActualHeight));
+        return p.X >= a.X && p.X < b.X && p.Y >= a.Y && p.Y < b.Y;
     }
 
     public static Window Janela(double w, double h) => Preparar(new Window(), w, h);
