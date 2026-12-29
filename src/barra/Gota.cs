@@ -459,8 +459,8 @@ class Gota : Window
 
     public void Ativar(IntPtr h)
     {
-        void Frente() => W.SetForegroundWindow(W.GetLastActivePopup(h)); // com uma pergunta aberta, é ela que recebe o foco
-        void Ja() { Janelas.Restaurar(h); Frente(); }
+        void Frente() => W.SetForegroundWindow(!W.IsWindowEnabled(h) && W.GetWindow(h, 6) is var p && p != IntPtr.Zero ? p : W.GetLastActivePopup(h)); // com uma pergunta aberta, é ela que recebe o foco; ao restaurar, o último popup vira a própria janela
+        async void Ja() { Janelas.Restaurar(h); for (int i = 0; i < 20 && W.IsIconic(h); i++) await Task.Delay(25); Frente(); } // ela volta no tempo dela e puxa o foco: só depois passa para a pergunta
         if (!W.IsIconic(h)) { Frente(); return; }
         if (Alvo(h) is not { } r || !Sopro.Tocar(h, r, true, Config.Atual.Efeito, Ja)) Ja();
     }

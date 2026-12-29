@@ -81,7 +81,7 @@ static class Catalogo
     public static string NomeDoExe(string exe) => nomes.GetOrAdd(exe, e =>
     {
         if (Proprio.Nome(e) is { } n) return n;
-        try { return FileVersionInfo.GetVersionInfo(e).FileDescription is { Length: > 0 } d ? d.Trim() : Path.GetFileNameWithoutExtension(e); }
+        try { return FileVersionInfo.GetVersionInfo(e).FileDescription?.Trim() is { Length: > 0 } d ? d : Path.GetFileNameWithoutExtension(e); }
         catch (IOException) { return Path.GetFileNameWithoutExtension(e); }
     });
 

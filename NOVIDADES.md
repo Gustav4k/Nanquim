@@ -9,6 +9,7 @@
 - Fechar uma janela pela barra agora funciona sempre: também em programas de administrador, como o Gerenciador de Tarefas, que recusavam o pedido
 - Se o programa perguntar algo antes de fechar, como "salvar?", a janela vem para a frente em vez de ficar escondida
 - A miniatura não some nem troca de app quando o mouse passa pelo ícone vizinho a caminho do X
+- Um programa sem descrição no arquivo não aparece mais sem nome na barra
 - Minimizar e restaurar programas de administrador pela barra também funciona
 - Um programa travado não trava mais a barra ao ser restaurado
 - O botão de instalar atualização aparece nos Ajustes mesmo com a tela já aberta
