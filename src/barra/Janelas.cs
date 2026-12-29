@@ -26,8 +26,8 @@ static class Janelas
         return W.Titulo(h) != "" && W.Classe(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow");
     }
 
-    /// <summary>Miniplayer e afins: por cima de tudo, sem título nem botão de minimizar. O app pede ao Windows para ficar fora da barra, mas esse pedido só o Explorer conhece. Jogo sem borda cobre a tela e continua valendo.</summary>
-    public static bool Flutua(long estilo, long ex, RECT r, RECT tela) => (ex & 0x8) != 0 && (ex & 0x40000) == 0 && (estilo & 0xCA0000) == 0 && !(r.L <= tela.L && r.T <= tela.T && r.R >= tela.R && r.B >= tela.B);
+    /// <summary>Miniplayer, ilha, mascote e afins: por cima de tudo, sem título nem botão de minimizar. O app pede ao Windows para ficar fora da barra, mas esse pedido só o Explorer conhece. Jogo sem borda cobre a tela e continua valendo, a não ser que o clique passe direto (0x20): aí é enfeite.</summary>
+    public static bool Flutua(long estilo, long ex, RECT r, RECT tela) => (ex & 0x8) != 0 && (ex & 0x40000) == 0 && (estilo & 0xCA0000) == 0 && ((ex & 0x20) != 0 || !(r.L <= tela.L && r.T <= tela.T && r.R >= tela.R && r.B >= tela.B));
 
     public static List<Jan> Listar()
     {

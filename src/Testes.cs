@@ -218,6 +218,7 @@ static class Autoteste
         Ok(Apps.Nota("Brave", "xyz") == 0, "busca não inventa resultado");
         RECT tela = new(0, 0, 1920, 1080), canto = new(1550, 240, 1770, 520);
         Ok(Janelas.Flutua(0x14000000, 0x280008, canto, tela), "barra: miniplayer não conta como janela");
+        Ok(Janelas.Flutua(0x14000000, 0x280028, new(0, 0, 1920, 1032), tela) && Janelas.Flutua(0x14000000, 0x280028, tela, tela), "barra: ilha e mascote não contam como janela");
         Ok(!Janelas.Flutua(0x14C70000, 0x200108, canto, tela) && !Janelas.Flutua(0x14000000, 0x200100, canto, tela) && !Janelas.Flutua(0x14000000, 0x8, tela, tela), "barra: app sempre por cima, janela sem borda e jogo em tela cheia contam");
         Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
         Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");

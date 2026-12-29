@@ -16,7 +16,7 @@
 - Sem internet ao ligar o PC, o tempo e a atualização tentam de novo em poucos minutos
 - Se a internet cair no meio da atualização, o aviso deixa tentar de novo em vez de ficar parado
 - O medidor do processador não dá mais saltos falsos ao abrir os Ajustes
-- Miniplayer de música não aparece mais na barra como se fosse outro app
+- Miniplayer, ilha e mascote que flutuam na tela não aparecem mais na barra como se fossem outra janela do app
 - A hora na área de trabalho não para mais quando o serviço de música do Windows falha, e a música volta sozinha
 - Desligar o PC de repente não estraga mais o papel de parede nem o registro de como o Windows era
 - Apresentação de slides, Destaque do Windows e imagem por monitor não se perdem mais: nesses casos o papel de parede não é trocado
