@@ -1,0 +1,24 @@
+# Testes
+
+## Rodam sozinhos
+
+`Nanquim.exe --autoteste` roda no GitHub a cada push. Confere o contraste dos temas, a busca, a ordem da barra, a leitura das versões, a recusa de instalador sem SHA-256, o aviso de Windows não testado e o cálculo da tinta. Devolve o número de falhas.
+
+## Precisam de um PC de verdade
+
+O servidor do GitHub não tem a barra do Windows 11, monitor nem alguém usando. Estes rodam à mão:
+
+| Teste | O que confere | Por que é manual |
+| --- | --- | --- |
+| `reversao.ps1` | O Windows volta igual ao sair e se o Nanquim for derrubado | Mexe na barra e no papel de parede de verdade |
+| `retratos.sh` | Fotos de tudo nos temas, rolagem, altura da barra e arrasto | É preciso olhar as fotos |
+| `atualizar.ps1` | Aviso, adiar, instalar e troca de todos os arquivos | Instala no PC |
+| `aovivo.ps1` | O app ligado: minimizar, páginas, tema | É preciso olhar as fotos |
+| `arrastar.ps1`, `lista.ps1` | Arrastar apps e clicar nos apps escondidos | Usam o mouse de verdade |
+| `memoria.ps1`, `mapa.ps1` | Memória em uso | O número depende do PC |
+
+Os outros arquivos são peças desses testes ou montam imagens. `gif.sh` grava o GIF do README.
+
+## Marcar uma versão do Windows como testada
+
+Rode `reversao.ps1`, `retratos.sh` e `atualizar.ps1` nela. Se tudo passar, ponha a build em `src/sistema/Compativel.cs` e na tabela do README.

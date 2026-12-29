@@ -51,6 +51,8 @@ static unsafe class W
     [DllImport(U)] public static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
     [DllImport(U)] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport(U, CharSet = CharSet.Unicode)] public static extern bool SetPropW(IntPtr h, string nome, IntPtr v);
+    [DllImport(U, CharSet = CharSet.Unicode)] public static extern IntPtr GetPropW(IntPtr h, string nome);
+    [DllImport(U, CharSet = CharSet.Unicode)] public static extern IntPtr RemovePropW(IntPtr h, string nome);
     [DllImport(U)] public static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int hh, uint f);
     [DllImport(U)] public static extern bool GetCursorPos(out POINT p);
     [DllImport(U)] public static extern short GetAsyncKeyState(int vk);

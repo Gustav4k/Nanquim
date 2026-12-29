@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Compilar
+        run: dotnet build -c Release
+      - name: Testes
+        shell: bash
+        run: |
+          bin/Release/net11.0-windows10.0.22621.0/win-x64/Nanquim.exe --autoteste | tee testes.txt
+          grep -q "tudo certo" testes.txt

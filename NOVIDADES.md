@@ -1,3 +1,13 @@
+# 2.2.0
+
+## Novidades
+- Se o seu Windows for de uma versão ainda não testada, o Nanquim avisa ao abrir e oferece voltar ao original
+- O desinstalador pergunta se você quer apagar também os seus ajustes
+
+## Correções
+- Apresentação de slides, Destaque do Windows e imagem por monitor não se perdem mais: nesses casos o papel de parede não é trocado
+- O contorno também sai das janelas que estão em outra área de trabalho
+
 # 2.1.3
 
 ## Novidades

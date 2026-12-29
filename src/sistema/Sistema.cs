@@ -7,7 +7,7 @@ namespace Nanquim;
 /// <summary>Tudo que muda no Windows passa por aqui, e é desfeito por aqui.</summary>
 static class Sistema
 {
-    class Original { public string Papel { get; set; } public string Copia { get; set; } public string Estilo { get; set; } public string Lado { get; set; } public int Anim { get; set; } = 1; public bool Icones { get; set; } = true; }
+    class Original { public string Papel { get; set; } public string Copia { get; set; } public string Estilo { get; set; } public string Lado { get; set; } public int Anim { get; set; } = 1; public bool Icones { get; set; } = true; public bool Vivo { get; set; } }
     static string Arq => Path.Combine(Config.Pasta, "windows-original.json");
     static IntPtr dono;
     static bool reservado;
@@ -20,7 +20,7 @@ static class Sistema
     {
         if (File.Exists(Arq)) return;
         using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
-        var o = new Original { Papel = k?.GetValue("WallPaper") as string ?? "", Estilo = k?.GetValue("WallpaperStyle") as string, Lado = k?.GetValue("TileWallpaper") as string };
+        var o = new Original { Papel = k?.GetValue("WallPaper") as string ?? "", Estilo = k?.GetValue("WallpaperStyle") as string, Lado = k?.GetValue("TileWallpaper") as string, Vivo = FundoVivo(k?.GetValue("WallPaper") as string) };
         var tema = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper");
         if (o.Papel != "" && File.Exists(tema)) { o.Copia = Path.Combine(Config.Pasta, "papel-original.jpg"); File.Copy(tema, o.Copia, true); }
         var a = new W.ANIMATIONINFO { Len = 8 };
@@ -28,6 +28,18 @@ static class Sistema
         o.Icones = ListaDeIcones() is var l && (l == IntPtr.Zero || W.IsWindowVisible(l));
         File.WriteAllText(Arq, JsonSerializer.Serialize(o));
     }
+
+    /// <summary>Apresentação de slides, Destaque do Windows ou uma imagem por monitor: trocar o papel apagaria essa escolha, e não há como devolvê-la.</summary>
+    static bool FundoVivo(string papel)
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers");
+        if (k?.GetValue("BackgroundType") is int tipo && tipo is not (0 or 1)) return true;
+        if (string.IsNullOrEmpty(papel) || W.GetSystemMetrics(80) < 2) return false;
+        try { var d = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD"))); d.GetWallpaper(null, out var s); return string.IsNullOrEmpty(s); }
+        catch (COMException e) { Registro.Erro("papel de cada monitor", e); return true; } // na dúvida, não mexe
+    }
+    [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDesktopWallpaper { void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor, [MarshalAs(UnmanagedType.LPWStr)] string papel); [PreserveSig] int GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor, [MarshalAs(UnmanagedType.LPWStr)] out string papel); }
 
     public static void Restaurar()
     {
@@ -48,8 +60,7 @@ static class Sistema
         using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", true);
         // Só devolve se o papel atual ainda é nosso: a pessoa pode ter trocado no meio.
         if (o.Papel == null || k?.GetValue("WallPaper") is not string atual || !atual.StartsWith(Config.Pasta, StringComparison.OrdinalIgnoreCase)) return;
-        if (o.Estilo != null) k.SetValue("WallpaperStyle", o.Estilo);
-        if (o.Lado != null) k.SetValue("TileWallpaper", o.Lado);
+        foreach (var (nome, v) in new[] { ("WallpaperStyle", o.Estilo), ("TileWallpaper", o.Lado) }) if (v != null) k.SetValue(nome, v); else k.DeleteValue(nome, false);
         W.SystemParametersInfoW(0x14, 0, o.Papel == "" || File.Exists(o.Papel) ? o.Papel : o.Copia ?? "", 3);
     }
 
@@ -62,11 +73,9 @@ static class Sistema
     static readonly object papel = new();
     static void TrocarPapel(string arq)
     {
-        if (arq == null)
-        {
-            if (File.Exists(Arq)) PapelOriginal(JsonSerializer.Deserialize<Original>(File.ReadAllText(Arq)));
-            return;
-        }
+        var o = File.Exists(Arq) ? JsonSerializer.Deserialize<Original>(File.ReadAllText(Arq)) : null;
+        if (arq == null) { if (o != null) PapelOriginal(o); return; }
+        if (o?.Vivo == true) { Registro.Nota("papel de parede mantido: slides, Destaque do Windows ou um por monitor"); return; }
         using (var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", true)) { k.SetValue("WallpaperStyle", "10"); k.SetValue("TileWallpaper", "0"); }
         if (!W.SystemParametersInfoW(0x14, 0, arq, 3)) Registro.Nota("papel de parede recusado: " + Marshal.GetLastWin32Error());
     }
@@ -120,7 +129,8 @@ static class Sistema
     {
         if (t == null)
         {
-            foreach (var j in Janelas.Listar()) Borda(j.H, -1);
+            // Todas as que marcamos, até as de outra área de trabalho, que a lista de apps não mostra.
+            W.EnumWindows((h, _) => { if (W.GetPropW(h, Marca) != IntPtr.Zero) Borda(h, -1); return true; }, IntPtr.Zero);
             bordaAtual = IntPtr.Zero;
             return;
         }
@@ -133,7 +143,9 @@ static class Sistema
         if (bordaAtual != IntPtr.Zero) Borda(bordaAtual, ColorRef(T.Atual.BordaFundo));
         if (Janelas.EhApp(h)) Borda(bordaAtual = h, ColorRef(T.Atual.BordaFrente));
     }
-    static void Borda(IntPtr h, int cor) => W.DwmSetWindowAttribute(h, 34, ref cor, 4);
+    // A marca fica na janela: assim o vigia, que é outro processo, também sabe quais pintamos.
+    const string Marca = "NanquimBorda";
+    static void Borda(IntPtr h, int cor) { if (cor == -1) W.RemovePropW(h, Marca); else W.SetPropW(h, Marca, 1); W.DwmSetWindowAttribute(h, 34, ref cor, 4); }
     static int ColorRef(string hex) { var c = T.Cor(hex); return c.R | c.G << 8 | c.B << 16; }
 
     static string Atalho => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Nanquim.lnk");

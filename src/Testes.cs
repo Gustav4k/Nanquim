@@ -7,213 +7,6 @@ using System.Windows.Media;
 using System.Windows.Threading;
 namespace Nanquim;
 
-class App : Application
-{
-    public static bool Teste;
-    public static Gota Gota;
-    static HwndSource central;
-    static W.EventoProc aoEvento;
-    static readonly List<IntPtr> ganchos = [];
-    static uint msgShell, msgExplorer;
-    static bool saindo;
-    public static bool AtalhoLivre;
-
-    [STAThread]
-    static int Main(string[] args)
-    {
-        Teste = Environment.GetEnvironmentVariable("NANQUIM_TESTE") != null;
-        Config.Carregar();
-        switch (args.FirstOrDefault())
-        {
-            case "--vigia": return Vigia(int.Parse(args[1]));
-            case "--restaurar": Sistema.Restaurar(); return 0;
-            case "--sair": W.PostMessage(W.FindWindow(null, "NanquimCentral"), 0x312, 2, 0); return 0; // o instalador usa
-            case "--autoteste": return Autoteste.Rodar();
-            case "--icone": Marca.GerarIcone(args[1]); return 0;
-            case "--retratos": return Retratos.Rodar(args[1], args[2], args.ElementAtOrDefault(3) ?? "bloco");
-            case "--bandeja": return Retratos.Bandejas(args.ElementAtOrDefault(1));
-            case "--aviso": return Retratos.Aviso(args[1], args[2]);
-            case "--proprios": return Retratos.Proprios(args[1], args[2..]);
-            case "--icones": return Retratos.Folha(args[1]);
-            case "--mar": return Retratos.Tinta(args[1]);
-        }
-        using var unico = new Mutex(true, "Nanquim.Unico", out var primeiro);
-        if (!primeiro) return 0;
-        // Outro processo espera este terminar e devolve o Windows ao normal, mesmo se este travar ou for encerrado.
-        Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--vigia " + Environment.ProcessId) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => { Registro.Erro("fatal", (Exception)e.ExceptionObject); };
-        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        app.DispatcherUnhandledException += (_, e) => { Registro.Erro("tela", e.Exception); e.Handled = true; };
-        app.Resources.MergedDictionaries.Add((ResourceDictionary)LoadComponent(new Uri("/Nanquim;component/Estilos.xaml", UriKind.Relative)));
-        app.Startup += (_, _) => Iniciar();
-        app.SessionEnding += (_, _) => Desfazer();
-        app.Run();
-        Desfazer();
-        return 0;
-    }
-
-    static int Vigia(int pid)
-    {
-        try { using var p = Process.GetProcessById(pid); p.WaitForExit(); }
-        catch (ArgumentException) { }
-        // Se outro Nanquim já abriu (reinício), quem cuida agora é o vigia dele.
-        Thread.Sleep(1500);
-        using var m = new Mutex(false, "Nanquim.Unico");
-        bool livre; try { livre = m.WaitOne(0); } catch (AbandonedMutexException) { livre = true; }
-        if (livre) { Sistema.Restaurar(); m.ReleaseMutex(); }
-        return 0;
-    }
-
-    public static void Ui(Action a) => Current?.Dispatcher.BeginInvoke(a);
-    public static void Tentar(string oque, Action a) { try { a(); } catch (Exception e) { Registro.Erro(oque, e); } }
-
-    public static DispatcherTimer Relogio(double seg, Action a)
-    {
-        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seg) };
-        t.Tick += (_, _) => Tentar("relógio", a);
-        t.Start();
-        return t;
-    }
-
-    static void Iniciar()
-    {
-        T.Dpi = W.GetDpiForSystem() / 96.0;
-        // Só a tinta usa a placa. Janela transparente do WPF volta para a memória comum de qualquer jeito, e o driver cobrava uns 120 MB pela viagem.
-        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-        Sistema.Guardar();
-        central = new HwndSource(new HwndSourceParameters("NanquimCentral") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 1, Height = 1 });
-        central.AddHook(Mensagem);
-        msgShell = W.RegisterWindowMessage("SHELLHOOK");
-        msgExplorer = W.RegisterWindowMessage("TaskbarCreated"); barra = Sistema.BarraNativa;
-        W.RegisterShellHookWindow(central.Handle);
-        AtalhoLivre = W.RegisterHotKey(central.Handle, 1, 0x1 | 0x4000, 0x20); // Alt+Espaço
-        W.RegisterHotKey(central.Handle, 2, 0x1 | 0x2 | 0x4000, 0x51);           // Ctrl+Alt+Q: saída de emergência
-        aoEvento = Evento;
-        foreach (var (a, b) in new (uint, uint)[] { (3, 3), (0x16, 0x17), (0x8017, 0x8018) })
-            ganchos.Add(W.SetWinEventHook(a, b, IntPtr.Zero, aoEvento, 0, 0, 0x2));
-
-        Bandeja.Ligar(); Montar(); Clima.Mudou += Escrita.Reler; _ = Clima.Buscar(); Relogio(600, () => _ = Clima.Buscar());
-        Relogio(20, () => { if (Papel.Semente != semente) Pintar(); }); // meia-noite: nasce outro desenho
-        Catalogo.Atualizar(() => { Config.Salvar(); Gota?.Atualizar(); });
-        Relogio(1, () => { Gota?.Vigiar(); }); Atualizacao.Ligar();
-        if (Teste)
-        {
-            var eu = Process.GetCurrentProcess(); double antes = 0; Relogio(3, () => { eu.Refresh(); double c = eu.TotalProcessorTime.TotalSeconds; Registro.Nota($"processador {(c - antes) / 3 / Environment.ProcessorCount * 100:0.0}%"); antes = c; });
-            var pulso = Stopwatch.StartNew(); // acusa a interface travada
-            Relogio(.05, () => { if (pulso.ElapsedMilliseconds > 400) Registro.Nota($"interface parada por {pulso.ElapsedMilliseconds} ms"); pulso.Restart(); });
-        }
-        if (Teste && Environment.GetEnvironmentVariable("NANQUIM_MEMORIA") != null)
-        {
-            var qual = Environment.GetEnvironmentVariable("NANQUIM_MEMORIA"); string[] pags = ["apps", "agora", "ajustes"];
-            if (qual == "tipos") Memoria.Ligar(); if (qual == "quadros") Memoria.Quadros();
-            int n = 0;
-            // "vezes": abre as páginas sem parar; a memória tem de estacionar.
-            if (qual == "vezes") Relogio(.7, () => { if (n % 12 == 0) Memoria.Anotar($"depois de {n} aberturas"); Gota.Abrir(pags[n++ % 3]); });
-            else Relogio(2.5, () => { Memoria.Anotar(n switch { < 3 => "ao abrir", < 6 => "usando", _ => "parado" }); if (n is >= 2 and < 5) Gota.Abrir(pags[n - 2]); if (n == 5) Gota.Recolher(); n++; });
-        }
-        if (Teste && double.TryParse(Environment.GetEnvironmentVariable("NANQUIM_TESTE"), out var s) && s > 0) Relogio(s, Sair);
-    }
-
-    static int semente; static IntPtr barra;
-    /// <summary>Põe a tinta do dia na tela e, em segundo plano, a imagem dela no papel de parede do Windows.</summary>
-    static void Pintar()
-    {
-        semente = Papel.Semente; var t = T.Atual; int s = semente, w = W.GetSystemMetrics(0), h = W.GetSystemMetrics(1);
-        // Com os ícones à vista a tinta os cobriria: fica só a imagem.
-        if (Config.Atual.TrocarPapel && Config.Atual.EsconderIcones) { Mar.Calmo = Config.Atual.TintaCalma; Mar.Abrir(s, t.Modo); Escrita.Ligar(); } else { Escrita.Desligar(); Mar.Fechar(); }
-        if (!Config.Atual.TrocarPapel) { Task.Run(() => Tentar("papel", () => Sistema.PorPapel(null, () => !saindo && !Config.Atual.TrocarPapel))); return; }
-        Task.Run(() => Tentar("papel", () => { var arq = Papel.Arquivo(t, s, w, h); Sistema.PorPapel(arq, () => !saindo && Config.Atual.TrocarPapel && T.Atual == t); }));
-    }
-    public static void OutroDesenho() { Config.Atual.Desenho++; Config.Salvar(); Pintar(); }
-
-    /// <summary>Monta a gota do zero com o tema atual. A tinta não recomeça: passa de uma matéria para a outra.</summary>
-    static void Montar()
-    {
-        var r = Stopwatch.StartNew(); var tempos = ""; void Passo(string n) { tempos += $" {n} {r.ElapsedMilliseconds}"; r.Restart(); }
-        T.Atual = Tema.Por(Config.Atual.Tema); T.AplicarRecursos(Current.Resources); Mar.Modo = T.Atual.Modo;
-        var pagina = Gota?.PaginaAberta; Gota?.Close(); Passo("fechar");
-        Pintar(); Passo("tinta");
-        Sistema.AnimacaoNativa(Config.Atual.Efeito == "windows"); Passo("animação");
-        Sistema.MostrarBarraNativa(false);
-        Sistema.MostrarIcones(!Config.Atual.EsconderIcones);
-        Sistema.PintarBordas(Config.Atual.Bordas ? T.Atual : null); Passo("bordas");
-        Gota = new Gota(); Passo("gota"); Gota.Show(); Passo("mostrar");
-        Sistema.ReservarRodape(central.Handle, (int)(T.BarraReserva * T.Dpi));
-        Passo("rodapé"); if (pagina != null) Gota.Abrir(pagina); Passo("página"); if (Teste) Registro.Nota("montar, ms:" + tempos);
-    }
-
-    public static void TrocarTema(string id)
-    {
-        if (id == Config.Atual.Tema) return;
-        Config.Atual.Tema = id; Remontar();
-    }
-
-    /// <summary>Remonta depois que o clique em curso terminar.</summary>
-    public static void Remontar() => Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => { Config.Salvar(); Tentar("remontar", Montar); });
-
-    static bool despedida;
-    public static void Sair()
-    {
-        if (saindo || despedida) return;
-        despedida = true;
-        Gota?.Descer(); Escrita.Desligar();
-        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) }; t.Tick += (_, _) => { t.Stop(); Current.Shutdown(); }; t.Start();
-    }
-
-    static void Desfazer()
-    {
-        if (saindo) return;
-        saindo = true;
-        Tentar("salvar", Config.Salvar); Tentar("tinta", Mar.Fechar); Bandeja.Desligar();
-        foreach (var g in ganchos) W.UnhookWinEvent(g);
-        if (ganchoFrente != IntPtr.Zero) W.UnhookWinEvent(ganchoFrente);
-        Sistema.LiberarRodape();
-        Tentar("restaurar", Sistema.Restaurar);
-    }
-
-    // Só a janela da frente é acompanhada: ouvir o movimento de todas custaria caro.
-    static IntPtr ganchoFrente;
-    static void Acompanhar(IntPtr h)
-    {
-        if (ganchoFrente != IntPtr.Zero) W.UnhookWinEvent(ganchoFrente);
-        uint th = W.GetWindowThreadProcessId(h, out var pid);
-        ganchoFrente = pid == 0 || pid == Environment.ProcessId ? IntPtr.Zero : W.SetWinEventHook(0x800B, 0x800B, IntPtr.Zero, aoEvento, pid, th, 0x2);
-    }
-
-    static void Evento(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint th, uint time) => Tentar("evento", () =>
-    {
-        if (obj != 0 || child != 0 || saindo) return;
-        switch (ev)
-        {
-            case 0x800B: Gota?.Moveu(h); break;
-            case 3: Acompanhar(h); Sistema.BordaFrente(h); Gota?.Vigiar(); Gota?.Agendar(); break;
-            case 0x16: if (Janelas.EhApp(h) && Gota?.Alvo(h) is { } r) Sopro.Tocar(h, r, false, Config.Atual.Efeito, () => Gota?.Engolir(h)); Gota?.Agendar(); break;
-            default: Gota?.Agendar(); break;
-        }
-    });
-
-    static IntPtr Mensagem(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok)
-    {
-        if (m == msgShell)
-        {
-            int c = (int)w;
-            if (c == 0x8006) Gota?.Piscar(l);
-            if (c is 1 or 2 or 4 or 6 or 0x8004 or 0x8006) Gota?.Agendar();
-        }
-        else if (m == msgExplorer) // o Explorer reiniciou: recomeça para prender tudo na barra nova
-        {
-            // A nossa bandeja manda este mesmo aviso, e o Windows também ao mudar a escala. Só vale se a barra dele for outra.
-            if (Sistema.BarraNativa == barra) return IntPtr.Zero;
-            Registro.Nota("Explorer reiniciou");
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & start \"\" \"{Environment.ProcessPath}\"") { CreateNoWindow = true, UseShellExecute = false })?.Dispose();
-            Sair();
-        }
-        else if (m == 0x312) { if ((int)w == 1) Gota?.Alternar("apps"); else Sair(); }
-        else if (m == 0x7E) Ui(() => { Montar(); }); // mudou a resolução
-        return IntPtr.Zero;
-    }
-}
-
 /// <summary>Fotografa tudo fora do monitor, sem tocar em nada do Windows. Só para desenvolvimento.</summary>
 static class Retratos
 {
@@ -272,15 +65,16 @@ static class Retratos
         app.Run(); return 0;
     }
 
-    /// <summary>O aviso de atualização com notas de exemplo.</summary>
-    public static int Aviso(string arq, string tema)
+    /// <summary>O aviso de atualização com notas de exemplo ou, com uma build, o de Windows não testado.</summary>
+    public static int Aviso(string arq, string tema, int build)
     {
         var app = Base(tema);
+        void Mostra(Balao j) { j.Left = -6000; j.Top = 0; j.Show(); Depois(2, () => { var b = new System.Windows.Media.Imaging.RenderTargetBitmap((int)j.ActualWidth, (int)j.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(j); Papel.Salvar(b, arq); app.Shutdown(); }); }
         app.Startup += (_, _) =>
         {
+            if (build > 0) { Mostra(new AvisoWindows(build)); return; }
             var (novo, consertos) = Versao.Notas("## Novidades\n- O Nanquim avisa quando sai uma versão nova, com o que mudou e o que foi corrigido\n- Botão direito nos apps escondidos abre o **menu de cada app**\n## Correções\n- A rolagem das listas não volta mais para o topo\n- Uso de memória cerca de 40% menor");
-            var j = new AvisoVersao(new(new(Atualizacao.Minha.Major, Atualizacao.Minha.Minor + 1, 0), novo, consertos, "", "", 1)) { Left = -6000, Top = 0 }; j.Show();
-            Depois(2, () => { var b = new System.Windows.Media.Imaging.RenderTargetBitmap((int)j.ActualWidth, (int)j.ActualHeight, 96, 96, PixelFormats.Pbgra32); b.Render(j); Papel.Salvar(b, arq); app.Shutdown(); });
+            Mostra(new AvisoVersao(new(new(Atualizacao.Minha.Major, Atualizacao.Minha.Minor + 1, 0), novo, consertos, "", "", 1)));
         };
         app.Run(); return 0;
     }
@@ -349,6 +143,34 @@ static class Retratos
         Bandeja.Desligar(); return 0;
     }
 
+    /// <summary>Quadros da tinta reagindo a um mouse que passeia, para o GIF do README. testes/gif.sh junta tudo.</summary>
+    public static int Gif(string pasta)
+    {
+        var app = Base("noite");
+        app.Startup += (_, _) =>
+        {
+            const int w = 1280, h = 720, fps = 20, n = 7 * fps; const double prop = (double)w / h, margem = 1 - 2 * Fluido.Fora;
+            using var f = new Fluido(w, h); f.Modo = Fluido.Modos.De(0); f.Pronto(77); f.ComLetras = 1; f.Volta = .22f; f.Vento = .012f; f.Escala = .67f;
+            f.Letras(Escrita.Mascara(new(DateTime.Today.AddHours(14).AddMinutes(27), "bloco", ["hora"], "", "", "", []), w, h, f.Lado));
+            Point Onde(double t) { double a = Math.Tau * t / 7; return new(w * (.5 + .36 * Math.Sin(a)), h * (.5 + .3 * Math.Sin(2 * a + .4))); } // um oito: fim e começo se encontram
+            var seta = Geometry.Parse("M0,0 L0,26 L6,20 L10,30 L15,28 L11,18.5 L19,18 Z"); var g = new List<Fluido.Gota>(); var antes = Onde(0);
+            for (int q = -n; q < n; q++) // a primeira volta só esquenta a água, para o GIF emendar
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    var p = Onde((q + (k + 1) / 3.0) / fps); var d = p - antes; double passo = d.Length / h, vel = Math.Min(2.2, passo * 60) * .13; g.Clear();
+                    if (passo > .0015) for (int i = 0; i < 2; i++) { var m = antes + d * (i + .5) / 2; g.Add(new((Fluido.Fora + m.X / w * margem) * prop, Fluido.Fora + m.Y / h * margem, d.X / d.Length * vel, d.Y / d.Length * vel, .045)); }
+                    antes = p; f.Passo(1 / 60f, g);
+                }
+                if (q < 0) continue;
+                var dv = new DrawingVisual(); using (var dc = dv.RenderOpen()) { dc.DrawImage(Papel.Imagem(f, w, h), new(0, 0, w, h)); dc.PushTransform(new TranslateTransform(antes.X, antes.Y)); dc.DrawGeometry(Brushes.White, new Pen(Brushes.Black, 1.6), seta); }
+                var b = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32); b.Render(dv); Papel.Salvar(b, Path.Combine(pasta, $"{q:000}.png"));
+            }
+            app.Shutdown();
+        };
+        app.Run(); return 0;
+    }
+
     /// <summary>A janela da tinta de verdade, fora do monitor, por alguns segundos: confere que abre, desenha e fecha.</summary>
     public static int Tinta(string seg)
     {
@@ -388,6 +210,7 @@ static class Autoteste
         Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");
         Ok(Proprio.Projeto(@"C:\P\Nyx\node_modules\electron\dist\electron.exe") == @"C:\P\Nyx" && Proprio.Projeto(@"C:\P\Nyx.exe") == null, "ícone próprio: acha o projeto");
         Ok(Situacao.Atencao(60, 20, [("C:", 30)], [("SSD", 0)], false, 3).Count == 0 && Situacao.Atencao(95, 95, [("C:", 5)], [("SSD", 2)], true, 20).Count == 5, "situação do PC: calada quando está tudo bem, avisa cada problema");
+        Ok(!Compativel.Avisa(26300, 0) && Compativel.Avisa(22631, 0) && !Compativel.Avisa(22631, 22631), "versão do Windows: avisa uma vez, só na que não foi testada");
         const string Pub = "{\"tag_name\":\"v9.1.0\",\"body\":\"- solto\\r\\n## Correções\\r\\n- **um** [bug](http://x)\",\"assets\":[{\"name\":\"N.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"" + Atualizacao.Repo + "/releases/download/v9.1.0/N.exe\"}]}";
         var ver = Versao.Ler(Pub);
         Ok(ver is { Bytes: 5, Sha: "AB" } && ver.Numero > Atualizacao.Minha && ver.Novo is ["solto"] && ver.Consertos is ["um bug"], "atualização: lê versão, novidades e correções");

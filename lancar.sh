@@ -8,4 +8,6 @@ GH=$(command -v gh || echo "$HOME/Tools/gh/bin/gh.exe"); V=$(sed -n 's|.*<Versio
 ./publicar.sh; publicado/Nanquim.exe --autoteste | tail -1 | grep -q "tudo certo" || { echo "O autoteste falhou"; exit 1; }
 git push -u origin HEAD
 awk 'NR>1 && /^# /{exit} NR>1' NOVIDADES.md > obj/notas.md
+# Sem traço no começo: o aviso do app só mostra os itens da lista.
+printf '\nSHA-256 do instalador: `%s`\n' "$(sha256sum "release/Nanquim-Setup-$V.exe" | cut -c1-64)" >> obj/notas.md
 "$GH" release create "v$V" "release/Nanquim-Setup-$V.exe" --title "Nanquim $V" --notes-file obj/notas.md --target "$(git rev-parse HEAD)"

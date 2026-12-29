@@ -65,6 +65,14 @@ Section Uninstall
   Delete "$SMPROGRAMS\Nanquim.lnk"
   Delete "$SMSTARTUP\Nanquim.lnk"
   Delete "$LOCALAPPDATA\NanquimDados\papel-*.png"
+  Delete "$LOCALAPPDATA\NanquimDados\Nanquim-Setup*"
+  MessageBox MB_YESNO|MB_ICONQUESTION "Apagar também os seus ajustes, notas e apps fixados do Nanquim?" /SD IDNO IDNO manter
+    Delete "$LOCALAPPDATA\NanquimDados\config.json*"
+    Delete "$LOCALAPPDATA\NanquimDados\nanquim.log"
+    ; A cópia do papel original fica se ainda for ela que está na tela.
+    Delete "$LOCALAPPDATA\NanquimDados\windows-original.json"
+  manter:
+  RMDir "$LOCALAPPDATA\NanquimDados"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${CHAVE}"
 SectionEnd

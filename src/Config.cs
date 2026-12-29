@@ -21,6 +21,7 @@ class Config
     public string Cidade { get; set; } = "Brasília";
     public string Nota { get; set; } = "";
     public string AdiadaVersao { get; set; } = ""; public DateTime AdiadaAte { get; set; }
+    public int BuildAvisada { get; set; } // versão do Windows em que já avisamos que falta testar
     public List<AppRef> Fixados { get; set; }
     public List<string> Ordem { get; set; } = []; // lugar de cada app na barra, fixado ou não
     public Dictionary<string, int> Usos { get; set; } = [];

@@ -1,0 +1,30 @@
+Nanquim
+Copyright (c) 2026 Gustav4k. Todos os direitos reservados.
+
+O código e os arquivos deste repositório estão aqui para serem lidos.
+
+Você pode:
+- baixar, instalar e usar o Nanquim de graça, pelas versões publicadas em
+  https://github.com/Gustav4k/Nanquim/releases;
+- ler o código, compilá-lo para conferir o que ele faz e citar trechos curtos
+  com o nome do projeto;
+- abrir issues e enviar sugestões;
+- gravar e publicar vídeos e imagens do Nanquim, inclusive com anúncios.
+
+Sem autorização por escrito do autor, você não pode copiar, modificar,
+redistribuir, vender ou usar o código, as imagens ou os instaladores em outro
+projeto. Os direitos que os Termos de Serviço do GitHub dão a quem usa o GitHub
+(ver o repositório e criar um fork dentro do site) continuam valendo.
+
+Esta licença não cobre as bibliotecas de terceiros que o Nanquim usa, como o
+.NET e o Vortice.Windows. Cada uma segue a licença do seu dono.
+
+O programa é fornecido "como está", sem garantia de nenhum tipo. O autor não
+responde por danos causados pelo uso.
+
+---
+English summary (the Portuguese text above prevails): all rights reserved. You
+may download and use the released app for free, read the source, build it to
+check what it does, and publish videos and screenshots. You may not copy,
+modify, redistribute, sell or reuse the code or assets without written
+permission. Third-party libraries keep their own licenses.

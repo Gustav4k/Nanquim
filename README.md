@@ -1,6 +1,13 @@
 # Nanquim
 
-Um visual novo para o Windows 11, em preto, branco e transparente. A área de trabalho vira tinta viva, que reage ao mouse, às janelas e ao som. A barra de tarefas vira uma gota de vidro.
+[![CI](https://github.com/Gustav4k/Nanquim/actions/workflows/ci.yml/badge.svg)](https://github.com/Gustav4k/Nanquim/actions/workflows/ci.yml)
+[![Versão](https://img.shields.io/github/v/release/Gustav4k/Nanquim?label=vers%C3%A3o&color=black)](https://github.com/Gustav4k/Nanquim/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Gustav4k/Nanquim/total?label=downloads&color=black)](https://github.com/Gustav4k/Nanquim/releases)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-black)](LICENSE)
+
+Um visual novo para o Windows 11, em preto e branco. A área de trabalho vira tinta viva, que reage ao mouse, às janelas e ao som. A barra de tarefas vira uma gota de vidro.
+
+![A tinta reagindo ao mouse](imagens/tinta.gif)
 
 ![Os quatro temas: Noite, Papel, Fumaça e Mercúrio](imagens/temas.jpg)
 
@@ -8,7 +15,7 @@ Um visual novo para o Windows 11, em preto, branco e transparente. A área de tr
 
 [Baixe o instalador mais novo](https://github.com/Gustav4k/Nanquim/releases/latest) e abra. Funciona no Windows 11 de 64 bits, com placa de vídeo compatível com DirectX 11.
 
-O instalador não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez.
+O instalador não tem assinatura digital, então o Windows pode mostrar um aviso na primeira vez. O SHA-256 de cada versão está nas notas dela, para você conferir o arquivo.
 
 ## O que muda
 
@@ -17,7 +24,40 @@ O instalador não tem assinatura digital, então o Windows pode mostrar um aviso
 - **Apps escondidos:** os que ficam perto do relógio, com o menu verdadeiro de cada um no botão direito.
 - **Quatro temas:** Noite, Papel, Fumaça e Mercúrio.
 
-Nada do Windows é apagado. Para voltar ao normal, use **Ajustes > Voltar ao Windows original** ou **Ctrl+Alt+Q**. Se o Nanquim travar, um segundo processo devolve a barra, os ícones e o papel de parede.
+## O que o Nanquim altera no seu Windows
+
+Ele não pede administrador, não instala serviço nem driver, não troca arquivo do sistema e não injeta código em outros programas.
+
+| O que muda | Onde | Como volta |
+| --- | --- | --- |
+| A barra de tarefas some | A janela dela fica escondida enquanto o Nanquim está aberto | Ao sair |
+| Os ícones da área de trabalho somem | A lista deles fica escondida; nenhum arquivo é tocado | Ao sair, ou nos Ajustes |
+| Papel de parede | `WallPaper`, `WallpaperStyle` e `TileWallpaper` em `HKCU\Control Panel\Desktop` | Ao sair, ou nos Ajustes |
+| Animação de minimizar | Desligada só nesta sessão do Windows, sem gravar | Ao sair, ou nos Ajustes |
+| Contorno das janelas | Cor da borda de cada janela aberta | Ao sair, ou nos Ajustes |
+| 48 pontos no pé da tela | Espaço reservado, como o de uma barra comum | Ao sair |
+| Alt+Espaço e Ctrl+Alt+Q | Passam a ser do Nanquim enquanto ele está aberto | Ao sair |
+| Abrir junto com o Windows | Um atalho na pasta Inicializar, só se você ligar | Desligue nos Ajustes, ou desinstale |
+| Programa instalado | `%LOCALAPPDATA%\Programs\Nanquim`, um atalho no menu Iniciar e a chave de desinstalação em `HKCU` | Ao desinstalar |
+| Seus ajustes | `%LOCALAPPDATA%\NanquimDados` | O desinstalador pergunta se você quer apagar |
+
+**Sair** é qualquer um destes: **Ajustes > Voltar ao Windows original**, **Ctrl+Alt+Q** ou o botão direito na barra. O Nanquim guarda como o Windows estava antes de mudar qualquer coisa e devolve igual.
+
+**Se ele travar ou for encerrado**, um segundo processo do próprio `Nanquim.exe`, o vigia, faz a mesma devolução. Se os dois forem encerrados juntos, abra o Nanquim de novo e saia, ou rode `Nanquim.exe --restaurar`.
+
+**Papel de parede que muda sozinho:** se você usa apresentação de slides, Destaque do Windows ou uma imagem em cada monitor, o Nanquim não troca o papel, porque não teria como devolver essa escolha. A tinta aparece por cima do mesmo jeito.
+
+**O que ele acompanha:** as janelas abertas, a posição do mouse, o volume do som, a música tocando, suas notificações e os ícones perto do relógio. É isso que faz a barra e a tinta funcionarem. Ele não lê o que você digita em outros programas e não envia nada disso. No PC ficam só os seus ajustes, quantas vezes você abriu cada app por ele, para ordenar a busca, e um registro de erros, o `nanquim.log`.
+
+## Versões do Windows
+
+| Windows | Situação |
+| --- | --- |
+| Windows 11 26H2, build 26300 | Testado |
+| Windows 11 25H2, 24H2, 23H2 e 22H2 | Ainda não testado |
+| Windows 10 | Não é o alvo |
+
+Numa versão ainda não testada, o Nanquim avisa ao abrir, uma vez, e oferece voltar ao Windows original. Se ele funcionar ou falhar na sua, [conte numa issue](https://github.com/Gustav4k/Nanquim/issues).
 
 ## Atualizações
 
@@ -38,3 +78,11 @@ dotnet build -c Release   # compila
 ./publicar.sh             # gera release/Nanquim-Setup-<versão>.exe
 ./lancar.sh               # publica no GitHub a versão do Nanquim.csproj, com as notas do NOVIDADES.md
 ```
+
+O código fica em `src/`: `barra`, `paginas`, `tinta`, `tema` e `sistema`, onde está tudo que mexe no Windows. Os testes estão explicados em [testes](testes/README.md).
+
+## Segurança e licença
+
+Para contar uma falha em particular, veja o [SECURITY.md](SECURITY.md).
+
+Todos os direitos reservados. Você pode baixar e usar de graça e ler o código, mas não copiar, modificar nem redistribuir. Os detalhes estão na [LICENSE](LICENSE).
