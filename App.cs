@@ -33,6 +33,7 @@ class App : Application
             case "--retratos": return Retratos.Rodar(args[1], args[2], args.ElementAtOrDefault(3) ?? "bloco");
             case "--bandeja": return Retratos.Bandejas(args.ElementAtOrDefault(1));
             case "--aviso": return Retratos.Aviso(args[1], args[2]);
+            case "--proprios": return Retratos.Proprios(args[1], args[2..]);
             case "--icones": return Retratos.Folha(args[1]);
             case "--mar": return Retratos.Tinta(args[1]);
         }
@@ -284,6 +285,28 @@ static class Retratos
         app.Run(); return 0;
     }
 
+    /// <summary>Como ficam na barra os apps feitos em Electron: os instalados com o logo no arquivo e os exes dados.</summary>
+    public static int Proprios(string arq, string[] exes)
+    {
+        var app = Base("noite");
+        app.Startup += (_, _) => Catalogo.Atualizar(() =>
+        {
+            Janelas.Listar(); var dv = new DrawingVisual(); int falta;
+            var l = exes.Select(e => new AppRef(Catalogo.NomeDoExe(e), e, e)).Concat(Catalogo.Apps.Where(a => a.Exe != null && File.Exists(a.Exe) && W.Icone(a.Exe, 256) is { } b && Proprio.EhLogo(b))).ToList(); falta = l.Count;
+            var im = new System.Windows.Media.Imaging.BitmapSource[l.Count];
+            for (int i = 0; i < l.Count; i++)
+            {
+                int k = i; Catalogo.Icone(l[k], b =>
+                {
+                    im[k] = b; Console.WriteLine($"{l[k].Nome}: {(Proprio.EhLogo(b) ? "FALHA, logo do Electron" : "ok")}"); if (--falta > 0) return;
+                    using (var dc = dv.RenderOpen()) { dc.DrawRectangle(T.Tinta(Primitivo.Carvao), null, new(0, 0, 110 * l.Count, 110)); for (int j = 0; j < l.Count; j++) dc.DrawImage(im[j], new(110 * j + 10, 10, 90, 90)); }
+                    var o = new System.Windows.Media.Imaging.RenderTargetBitmap(110 * l.Count, 110, 96, 96, PixelFormats.Pbgra32); o.Render(dv); Papel.Salvar(o, arq); app.Shutdown();
+                });
+            }
+        });
+        app.Run(); return 0;
+    }
+
     /// <summary>Folha com os ícones: original, recortado e em preto e branco.</summary>
     public static int Folha(string arq)
     {
@@ -362,6 +385,8 @@ static class Autoteste
         Ok(Apps.Nota("Configurações", "configuracoes") > 0, "busca ignora acento");
         Ok(Apps.Nota("Brave", "xyz") == 0, "busca não inventa resultado");
         Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
+        Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");
+        Ok(Proprio.Projeto(@"C:\P\Nyx\node_modules\electron\dist\electron.exe") == @"C:\P\Nyx" && Proprio.Projeto(@"C:\P\Nyx.exe") == null, "ícone próprio: acha o projeto");
         const string Pub = "{\"tag_name\":\"v9.1.0\",\"body\":\"- solto\\r\\n## Correções\\r\\n- **um** [bug](http://x)\",\"assets\":[{\"name\":\"N.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"" + Atualizacao.Repo + "/releases/download/v9.1.0/N.exe\"}]}";
         var ver = Versao.Ler(Pub);
         Ok(ver is { Bytes: 5, Sha: "AB" } && ver.Numero > Atualizacao.Minha && ver.Novo is ["solto"] && ver.Consertos is ["um bug"], "atualização: lê versão, novidades e correções");

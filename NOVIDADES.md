@@ -1,3 +1,11 @@
+# 2.1.1
+
+## Novidades
+- Um app sem ícone próprio aparece com a inicial do nome
+
+## Correções
+- Apps feitos em Electron aparecem com o ícone e o nome deles, não com os do Electron
+
 # 2.1.0
 
 ## Novidades

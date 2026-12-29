@@ -137,7 +137,7 @@ static class Bandeja
     }
 
     // O nome do produto é o que a pessoa conhece, menos quando o app deixou o da ferramenta com que foi feito.
-    static string Nome(string exe) => FileVersionInfo.GetVersionInfo(exe).ProductName?.Trim() is { Length: > 0 } n && n is not ("Electron" or "Unreal Engine") ? n : Path.GetFileNameWithoutExtension(exe);
+    static string Nome(string exe) => Proprio.Nome(exe) ?? (FileVersionInfo.GetVersionInfo(exe).ProductName?.Trim() is { Length: > 0 } n && n is not ("Electron" or "Unreal Engine") ? n : Path.GetFileNameWithoutExtension(exe));
 
     /// <summary>...\WindowsApps\Nome_versão_x64__código\... vira Nome_código.</summary>
     public static string Pacote(string exe)

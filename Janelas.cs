@@ -33,6 +33,8 @@ static class Janelas
         return l;
     }
 
+    public static List<IntPtr> De(string exe) => [.. donos.Where(d => string.Equals(d.Value.exe, exe, StringComparison.OrdinalIgnoreCase)).Select(d => d.Key)];
+
     static AppRef Resolver(IntPtr h)
     {
         var (exe, id) = donos.GetOrAdd(h, W.Processo);
@@ -61,6 +63,7 @@ static class Catalogo
 
     public static string NomeDoExe(string exe) => nomes.GetOrAdd(exe, e =>
     {
+        if (Proprio.Nome(e) is { } n) return n;
         try { return FileVersionInfo.GetVersionInfo(e).FileDescription is { Length: > 0 } d ? d.Trim() : Path.GetFileNameWithoutExtension(e); }
         catch (IOException) { return Path.GetFileNameWithoutExtension(e); }
     });
@@ -79,13 +82,17 @@ static class Catalogo
                 if (id == Explorador) exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
                 if (id.StartsWith("http") || (exe != null && !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !id.Contains('!'))) continue;
                 if (nome.Contains("ninstall") || nome.Contains("esinstalar")) continue;
-                l.Add(new(nome, id, exe));
+                l.Add(Batizar(new(nome, id, exe)));
             }
             Apps = l.OrderBy(a => a.Nome, StringComparer.CurrentCultureIgnoreCase).ToList();
             if (Config.Atual.Fixados == null) Config.Atual.Fixados = FixadosDoWindows(sh);
+            else if (Config.Atual.Fixados.Any(a => Batizar(a) != a)) App.Ui(() => Config.Atual.Fixados = [.. Config.Atual.Fixados.Select(Batizar)]);
             if (pronto != null) App.Ui(pronto);
         });
     }
+
+    // O Windows às vezes registra o app com o nome da base.
+    static AppRef Batizar(AppRef a) => a.Nome == "Electron" && a.Exe != null ? a with { Nome = Proprio.Nome(a.Exe) ?? Path.GetFileNameWithoutExtension(a.Exe) } : a;
 
     const string Explorador = "Microsoft.Windows.Explorer";
 
@@ -119,7 +126,9 @@ static class Catalogo
         if (icones.TryGetValue(a.Id, out var b)) { usar(b); return; }
         fila.Add(() =>
         {
-            var i = Icones.Recortar(Cheio(W.Icone(a.Id == a.Exe ? a.Exe : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null) ?? Inicial(a.Nome));
+            var b = Cheio(W.Icone(a.Id == a.Exe ? a.Exe : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null);
+            if (b != null && Proprio.EhLogo(b)) b = Proprio.Achar(a.Exe);
+            var i = Icones.Recortar(b ?? Inicial(a.Nome));
             icones[a.Id] = i;
             App.Ui(() => usar(i));
         });
