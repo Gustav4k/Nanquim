@@ -1,3 +1,8 @@
+# 2.4.0
+
+## Novidades
+- Botão de energia na barra, ao lado dos ajustes: desligar, reiniciar, suspender ou bloquear o computador
+
 # 2.3.1
 
 ## Correções

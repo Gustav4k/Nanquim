@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -11,6 +12,9 @@ static class Sistema
     static string Arq => Path.Combine(Config.Pasta, "windows-original.json");
     static IntPtr dono;
     static bool reservado;
+
+    /// <summary>Sem /f: um programa com trabalho não salvo ainda pode segurar o desligamento.</summary>
+    public static void Desligar(bool reiniciar) => Process.Start(new ProcessStartInfo("shutdown", reiniciar ? "/r /t 0" : "/s /t 0") { CreateNoWindow = true })?.Dispose();
 
     /// <summary>A barra do Windows, pulando a janela que a Bandeja põe na frente dela.</summary>
     public static IntPtr BarraNativa { get { var h = IntPtr.Zero; do h = W.FindWindowEx(IntPtr.Zero, h, "Shell_TrayWnd", null); while (h != IntPtr.Zero && W.Titulo(h) == Bandeja.Titulo); return h; } }

@@ -56,12 +56,13 @@ class Gota : Window
         var agora = Botao("agora", U.Linha(14, est, U.Coluna(-2, hora, data)), "Agora", "Música, rede, avisos e calendário. Role para mudar o volume."); agora.Padding = new(12, 0, 12, 0);
         agora.MouseWheel += (_, e) => { W.Teclas(e.Delta > 0 ? 0xAF : 0xAE); Dispatcher.BeginInvoke(LerEstado, DispatcherPriority.Background); };
         tecIdioma = U.Txt("", 13, peso: FontWeights.SemiBold, grande: true); tecQual = U.Txt("", 10, T.TextoSuave); tecIdioma.HorizontalAlignment = tecQual.HorizontalAlignment = HorizontalAlignment.Center;
-        teclado = new Peca(U.Coluna(-2, tecIdioma, tecQual), "Teclado", EscolherTeclado) { Width = 48, Height = T.PecaAltura, Visibility = Visibility.Collapsed };
-        teclado.PreviewMouseLeftButtonDown += (_, _) => tecPular = tecAberto || Environment.TickCount64 - tecFechou < 250;
+        teclado = ComMenu(U.Coluna(-2, tecIdioma, tecQual), "Teclado", MenuTeclado); teclado.Width = 48; teclado.Visibility = Visibility.Collapsed;
         var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes", "Ajustes do Nanquim");
+        var energia = ComMenu(U.Ico("\uE7E8", 15), "Energia", () => U.Menu(("Bloquear", () => W.LockWorkStation()), ("Suspender", () => W.SetSuspendState(false, false, false)), ("Reiniciar", () => Sistema.Desligar(true)), ("Desligar", () => Sistema.Desligar(false))));
+        energia.MinWidth = T.PecaAltura; energia.ToolTip = "Desligar, reiniciar, suspender ou bloquear";
         Border Risco() => new() { Width = 1, Height = 18, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
-        var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 470), Child = doca };
-        linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), teclado, agora, ajustes, seta);
+        var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 510), Child = doca };
+        linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), teclado, agora, ajustes, energia, seta);
         linha.HorizontalAlignment = HorizontalAlignment.Center; linha.VerticalAlignment = VerticalAlignment.Bottom; linha.Height = AltLinha; linha.Margin = new(0, 0, 0, Pe); linha.Opacity = 0; linha.IsHitTestVisible = false;
         miolo.Children.Add(linha);
 
@@ -95,7 +96,7 @@ class Gota : Window
     {
         linha.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
         double d = itens.Count * (T.PecaAltura + T.Vao); // a largura animada dos ícones ainda está crescendo
-        double fixo = linha.DesiredSize.Width - ((FrameworkElement)doca.Parent).DesiredSize.Width; double ld = fixo + Math.Min(d, Math.Max(300, Width - 470)) + 22;
+        double fixo = linha.DesiredSize.Width - ((FrameworkElement)doca.Parent).DesiredSize.Width; double ld = fixo + Math.Min(d, Math.Max(300, Width - 510)) + 22;
         descanso.InvalidateMeasure(); // os pontinhos mudam lá dentro e ele não fica sabendo
         descanso.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
         (aw, ah, ar) = estado switch
@@ -252,14 +253,24 @@ class Gota : Window
         if (muda) { teclado.Visibility = tecSo.Visibility = ha ? Visibility.Visible : Visibility.Collapsed; Medir(); }
     }
 
-    long tecFechou; bool tecPular, tecAberto; // o clique que fecha o menu não pode abri-lo de novo
-    void EscolherTeclado()
+    /// <summary>Botão da barra que abre um menu para cima. O clique que fecha o menu não pode abri-lo de novo.</summary>
+    static Peca ComMenu(UIElement e, string nome, Func<ContextMenu> monta)
     {
-        if (tecPular) { tecPular = false; return; }
+        long fechou = 0; bool pular = false, aberto = false; Peca p = null;
+        p = new Peca(e, nome, () =>
+        {
+            if (pular) { pular = false; return; }
+            var m = monta(); aberto = true; m.Closed += (_, _) => { aberto = false; fechou = Environment.TickCount64; }; // Closed só vem no fim da animação
+            m.PlacementTarget = p; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top; m.IsOpen = true;
+        }) { Height = T.PecaAltura };
+        p.PreviewMouseLeftButtonDown += (_, _) => pular = aberto || Environment.TickCount64 - fechou < 250;
+        return p;
+    }
+
+    ContextMenu MenuTeclado()
+    {
         var dona = estado == Estado.Aberta ? this.H() : ultimaFrente; // o clique e o menu já tiraram o foco dela
-        var m = U.Menu([.. Teclado.Todos().Select(u => ((u == tec ? "✓  " : "") + u.Nome, (Action)(async () => { W.SetForegroundWindow(dona); await Task.Delay(120); Teclado.Trocar(Teclado.Foco(), u); })))]);
-        tecAberto = true; m.Closed += (_, _) => { tecAberto = false; tecFechou = Environment.TickCount64; }; // Closed só vem no fim da animação
-        m.PlacementTarget = teclado; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top; m.IsOpen = true;
+        return U.Menu([.. Teclado.Todos().Select(u => ((u == tec ? "✓  " : "") + u.Nome, (Action)(async () => { W.SetForegroundWindow(dona); await Task.Delay(120); Teclado.Trocar(Teclado.Foco(), u); })))]);
     }
 
     void Bolinhas()

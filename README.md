@@ -20,7 +20,7 @@ O instalador não tem assinatura digital, então o Windows pode mostrar um aviso
 ## O que muda
 
 - **Tinta:** um desenho novo por dia, com hora, data, tempo, música e notas escritos na água.
-- **Gota:** apps abertos e fixados, que você arrasta para a ordem que quiser, busca, volume, rede, idioma do teclado, avisos, calendário e ajustes no mesmo lugar.
+- **Gota:** apps abertos e fixados, que você arrasta para a ordem que quiser, busca, volume, rede, idioma do teclado, avisos, calendário, ajustes e o botão de desligar no mesmo lugar.
 - **Apps escondidos:** os que ficam perto do relógio, com o menu verdadeiro de cada um no botão direito.
 - **Quatro temas:** Noite, Papel, Fumaça e Mercúrio.
 

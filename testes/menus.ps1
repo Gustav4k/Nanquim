@@ -43,6 +43,8 @@ function Prova($q, $abre, $conta) {
 try {
   Prova 'menu do teclado' { Botao 'Teclado: *'; Clica } { Menus }
   Botao 'Teclado: *'; Clica; Clica; Diz 'menu do teclado fecha clicando nele de novo' ((Menus) -eq 0); Clica; Diz 'e abre na vez seguinte' ((Menus) -gt 0); Fora; Esc
+  Prova 'menu de energia' { Botao 'Energia'; Clica } { Menus }
+  Botao 'Energia'; Clica; Clica; Diz 'menu de energia fecha clicando nele de novo' ((Menus) -eq 0); Fora; Esc
   Prova 'menu de um app' { Botao 'Explorador de Arquivos*'; Clica $true } { Menus }
   Prova 'menu da barra' { Botao 'Agora'; Clica $true } { Menus }
   Prova 'apps escondidos' { Botao 'Apps escondidos'; Clica } { Lista }

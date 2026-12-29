@@ -50,7 +50,7 @@ class Apps : Pagina
         pe = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, T.Vao, -T.Vao, 0) };
         foreach (var b in new[] {
             Pe("\uE72E", "Bloquear", () => { Fechar(); W.LockWorkStation(); }), Pe("\uE708", "Suspender", () => { Fechar(); W.SetSuspendState(false, false, false); }),
-            Duas("\uE777", "Reiniciar", () => Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { CreateNoWindow = true })), Duas("\uE7E8", "Desligar", () => Process.Start(new ProcessStartInfo("shutdown", "/s /t 0") { CreateNoWindow = true })) })
+            Duas("\uE777", "Reiniciar", () => Sistema.Desligar(true)), Duas("\uE7E8", "Desligar", () => Sistema.Desligar(false)) })
         { b.Margin = new(0, 0, T.Vao, 0); pe.Children.Add(b); }
 
         var tudo = new DockPanel();
