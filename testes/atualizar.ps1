@@ -1,5 +1,5 @@
 # Confere a atualizacao de ponta a ponta, sem mouse nem teclado. -Instalador: instala e espera reabrir. -Botao: espera o aviso, le e aciona o botao.
-param([string]$Instalador, [string]$Botao, [string]$Espera, [string]$Foto)
+param([string]$Instalador, [string]$Botao, [string]$Espera, [string]$Foto, [switch]$Reabrir)
 Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
 $exe = "$env:LOCALAPPDATA\Programs\Nanquim\Nanquim.exe"
 function Diz($q, $ok) { "$(if ($ok) { 'ok    ' } else { 'FALHOU' }) $q" }
@@ -10,6 +10,7 @@ function Reabriu($antes, $versao) {
   $v = (Get-Item $exe).VersionInfo.FileVersion; Diz "instalado $v, reaberto em $([int]$t.Elapsed.TotalSeconds) s, processos $((Abertos).Count)" ((Abertos).Count -ge 2 -and $v -like "$versao*")
 }
 if ($Instalador) { $antes = @(Abertos | ForEach-Object Id); Start-Process $Instalador '/S /ABRIR'; Reabriu $antes $Espera; exit }
+if ($Reabrir) { Start-Process $exe '--sair' -Wait; while ((Abertos).Count) { Start-Sleep -Milliseconds 300 }; Start-Process $exe } # reabrir antes de tudo sair nao abre nada
 $A = [Windows.Automation.AutomationElement]; $C = [Windows.Automation.PropertyCondition]; $j = $null; $t = [Diagnostics.Stopwatch]::StartNew()
 while (-not $j -and $t.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 500; foreach ($p in Abertos) { foreach ($w in $A::RootElement.FindAll('Children', (New-Object $C($A::ProcessIdProperty, $p.Id)))) { if ($w.Current.Name -like 'Saiu o Nanquim*') { $j = $w } } } }
 Diz "aviso apareceu em $([int]$t.Elapsed.TotalSeconds) s" ([bool]$j); if (-not $j) { exit 1 }
