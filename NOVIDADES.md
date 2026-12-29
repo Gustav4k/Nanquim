@@ -1,3 +1,12 @@
+# 2.3.0
+
+## Novidades
+- A barra mostra o idioma do teclado em uso, como PT ou EN, e acompanha o Windows quando você troca com Win+Espaço
+- Clique no idioma para escolher outro teclado. Quem só tem um teclado instalado não vê nada novo
+
+## Correções
+- A hora não aparece mais cortada na barra encolhida quando há várias janelas abertas
+
 # 2.2.0
 
 ## Novidades

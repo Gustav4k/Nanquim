@@ -216,6 +216,9 @@ static class Autoteste
         Ok(Apps.Nota("Visual Studio Code", "code") > Apps.Nota("Barcode", "code"), "busca: começo de palavra vence meio");
         Ok(Apps.Nota("Configurações", "configuracoes") > 0, "busca ignora acento");
         Ok(Apps.Nota("Brave", "xyz") == 0, "busca não inventa resultado");
+        Ok(Teclado.Qual("EN", "US", "US", false) == "US" && Teclado.Qual("PT", "BR", "Portuguese (Brazilian ABNT2)", true) == "ABNT2" && Teclado.Qual("PT", "BR", "Portuguese (Brazilian ABNT)", true) == "ABNT", "teclado: dois do mesmo idioma não se confundem");
+        Ok(Teclado.Registro(0x04090409, _ => null) == "00000409" && Teclado.Registro(0xF0100416, i => i == "0010" ? "00010416" : null) == "00010416", "teclado: acha o nome no registro");
+        Console.WriteLine("ok    teclados: " + string.Join(" / ", Teclado.Todos().Select(u => $"{u.Idioma} {u.Qual} ({u.Nome})")));
         RECT tela = new(0, 0, 1920, 1080), canto = new(1550, 240, 1770, 520);
         Ok(Janelas.Flutua(0x14000000, 0x280008, canto, tela), "barra: miniplayer não conta como janela");
         Ok(Janelas.Flutua(0x14000000, 0x280028, new(0, 0, 1920, 1032), tela) && Janelas.Flutua(0x14000000, 0x280028, tela, tela), "barra: ilha e mascote não contam como janela");

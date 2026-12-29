@@ -26,7 +26,7 @@ class Gota : Window
     readonly DispatcherTimer espera = new() { Interval = TimeSpan.FromMilliseconds(120) }, abrirPrevia = new() { Interval = TimeSpan.FromMilliseconds(380) }, olho = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(60) };
     readonly List<DispatcherTimer> relogios = [];
     readonly Previa previa = new();
-    readonly TextBlock hora, data, horaSo, somIco, somTxt, redeIco; TextBlock bateria;
+    readonly TextBlock hora, data, horaSo, somIco, somTxt, redeIco, tecIdioma, tecQual, tecSo; TextBlock bateria; readonly Peca teclado; Teclado.Um tec;
     readonly ListaBandeja lista; readonly Peca seta; Item sobre; IntPtr ultimaFrente; bool escondida, indo; DateTime longeDesde = DateTime.MaxValue, chamando; int abertas = -1;
     Estado estado = Estado.Repouso; Pagina pagina; readonly Dictionary<string, Pagina> feitas = []; readonly Dictionary<string, Peca> botoes = [];
 
@@ -55,16 +55,19 @@ class Gota : Window
         hora = U.Txt("", 14, peso: FontWeights.SemiBold, grande: true); data = U.Txt("", 10, T.TextoSuave); hora.HorizontalAlignment = data.HorizontalAlignment = HorizontalAlignment.Center;
         var agora = Botao("agora", U.Linha(14, est, U.Coluna(-2, hora, data)), "Agora", "Música, rede, avisos e calendário. Role para mudar o volume."); agora.Padding = new(12, 0, 12, 0);
         agora.MouseWheel += (_, e) => { W.Teclas(e.Delta > 0 ? 0xAF : 0xAE); Dispatcher.BeginInvoke(LerEstado, DispatcherPriority.Background); };
+        tecIdioma = U.Txt("", 13, peso: FontWeights.SemiBold, grande: true); tecQual = U.Txt("", 10, T.TextoSuave); tecIdioma.HorizontalAlignment = tecQual.HorizontalAlignment = HorizontalAlignment.Center;
+        teclado = new Peca(U.Coluna(-2, tecIdioma, tecQual), "Teclado", EscolherTeclado) { Width = 48, Height = T.PecaAltura, Visibility = Visibility.Collapsed };
         var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes", "Ajustes do Nanquim");
         Border Risco() => new() { Width = 1, Height = 18, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
-        var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 420), Child = doca };
-        linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), agora, ajustes, seta);
+        var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 470), Child = doca };
+        linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), teclado, agora, ajustes, seta);
         linha.HorizontalAlignment = HorizontalAlignment.Center; linha.VerticalAlignment = VerticalAlignment.Bottom; linha.Height = AltLinha; linha.Margin = new(0, 0, 0, Pe); linha.Opacity = 0; linha.IsHitTestVisible = false;
         miolo.Children.Add(linha);
 
         // Em repouso: a hora e um ponto por janela aberta.
         horaSo = U.Txt("", 15, peso: FontWeights.SemiBold, grande: true);
-        descanso = U.Linha(10, horaSo, bolinhas); descanso.HorizontalAlignment = HorizontalAlignment.Center; descanso.VerticalAlignment = VerticalAlignment.Bottom; descanso.Height = 36; descanso.Margin = new(0, 0, 0, Pe); descanso.IsHitTestVisible = false; bolinhas.VerticalAlignment = VerticalAlignment.Center;
+        tecSo = U.Txt("", 12, T.TextoSuave, FontWeights.SemiBold); tecSo.VerticalAlignment = VerticalAlignment.Center; tecSo.Visibility = Visibility.Collapsed;
+        descanso = U.Linha(10, horaSo, tecSo, bolinhas); descanso.HorizontalAlignment = HorizontalAlignment.Center; descanso.VerticalAlignment = VerticalAlignment.Bottom; descanso.Height = 36; descanso.Margin = new(0, 0, 0, Pe); descanso.IsHitTestVisible = false; bolinhas.VerticalAlignment = VerticalAlignment.Center;
         miolo.Children.Add(descanso);
 
         raiz.ContextMenu = U.Menu(("Ajustes", () => Abrir("ajustes")), ("Gerenciador de tarefas", () => Process.Start(new ProcessStartInfo("taskmgr") { UseShellExecute = true })), ("Voltar ao Windows original", App.Sair));
@@ -91,7 +94,8 @@ class Gota : Window
     {
         linha.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
         double d = itens.Count * (T.PecaAltura + T.Vao); // a largura animada dos ícones ainda está crescendo
-        double fixo = linha.DesiredSize.Width - ((FrameworkElement)doca.Parent).DesiredSize.Width; double ld = fixo + Math.Min(d, Math.Max(300, Width - 420)) + 22;
+        double fixo = linha.DesiredSize.Width - ((FrameworkElement)doca.Parent).DesiredSize.Width; double ld = fixo + Math.Min(d, Math.Max(300, Width - 470)) + 22;
+        descanso.InvalidateMeasure(); // os pontinhos mudam lá dentro e ele não fica sabendo
         descanso.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
         (aw, ah, ar) = estado switch
         {
@@ -223,7 +227,7 @@ class Gota : Window
     void Bater()
     {
         var a = DateTime.Now; var s = a.ToString("HH:mm");
-        hora.Trocar(s); horaSo.Trocar(s); data.Trocar(a.ToString("ddd d MMM").Replace(".", ""));
+        LerTeclado(); hora.Trocar(s); horaSo.Trocar(s); data.Trocar(a.ToString("ddd d MMM").Replace(".", ""));
     }
 
     void LerEstado()
@@ -235,6 +239,24 @@ class Gota : Window
         bool cabo = rede && NetworkInterface.GetAllNetworkInterfaces().Any(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType == NetworkInterfaceType.Ethernet && n.GetIPProperties().GatewayAddresses.Count > 0);
         redeIco.Trocar(!rede ? "\uF384" : cabo ? "\uE839" : "\uE701");
         if (bateria != null && W.GetSystemPowerStatus(out var e)) bateria.Text = e.Pct + "%";
+    }
+
+    public void LerTeclado()
+    {
+        var a = Teclado.Atual();
+        if (a == null && Teclado.Todos().Length > 1 || a == tec) return; // janela que não informa: fica o último
+        tec = a; bool ha = a != null, muda = ha != (teclado.Visibility == Visibility.Visible);
+        tecIdioma.Trocar(a?.Idioma ?? ""); tecSo.Trocar(a?.Idioma ?? ""); tecQual.Trocar(a?.Qual ?? "");
+        teclado.ToolTip = ha ? a.Nome + ". Win+Espaço troca." : null; System.Windows.Automation.AutomationProperties.SetName(teclado, "Teclado: " + a?.Nome);
+        if (muda) { teclado.Visibility = tecSo.Visibility = ha ? Visibility.Visible : Visibility.Collapsed; Medir(); }
+    }
+
+    void EscolherTeclado()
+    {
+        var dona = estado == Estado.Aberta ? this.H() : ultimaFrente; // o clique e o menu já tiraram o foco dela
+        var m = U.Menu([.. Teclado.Todos().Select(u => ((u == tec ? "✓  " : "") + u.Nome, (Action)(async () => { W.SetForegroundWindow(dona); await Task.Delay(120); Teclado.Trocar(Teclado.Foco(), u); })))]);
+        m.Closed += (_, _) => W.SetForegroundWindow(dona); // quem digitava continua digitando
+        m.PlacementTarget = teclado; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top; m.IsOpen = true;
     }
 
     void Bolinhas()
@@ -505,7 +527,7 @@ class Gota : Window
         var f = W.GetForegroundWindow();
         W.GetWindowThreadProcessId(f, out var pid);
         if (f != IntPtr.Zero && pid != Environment.ProcessId) ultimaFrente = f;
-        Sistema.MostrarBarraNativa(false); // o Explorer às vezes traz de volta
+        LerTeclado(); Sistema.MostrarBarraNativa(false); // o Explorer às vezes traz de volta
         bool cheia = false;
         if (f != IntPtr.Zero && pid != Environment.ProcessId && W.Classe(f) is not ("Progman" or "WorkerW" or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" or "NanquimSopro") && W.GetWindowRect(f, out var r))
         {

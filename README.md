@@ -20,7 +20,7 @@ O instalador não tem assinatura digital, então o Windows pode mostrar um aviso
 ## O que muda
 
 - **Tinta:** um desenho novo por dia, com hora, data, tempo, música e notas escritos na água.
-- **Gota:** apps abertos e fixados, que você arrasta para a ordem que quiser, busca, volume, rede, avisos, calendário e ajustes no mesmo lugar.
+- **Gota:** apps abertos e fixados, que você arrasta para a ordem que quiser, busca, volume, rede, idioma do teclado, avisos, calendário e ajustes no mesmo lugar.
 - **Apps escondidos:** os que ficam perto do relógio, com o menu verdadeiro de cada um no botão direito.
 - **Quatro temas:** Noite, Papel, Fumaça e Mercúrio.
 
@@ -47,7 +47,7 @@ Ele não pede administrador, não instala serviço nem driver, não troca arquiv
 
 **Papel de parede que muda sozinho:** se você usa apresentação de slides, Destaque do Windows ou uma imagem em cada monitor, o Nanquim não troca o papel, porque não teria como devolver essa escolha. A tinta aparece por cima do mesmo jeito.
 
-**O que ele acompanha:** as janelas abertas, a posição do mouse, o volume do som, a música tocando, suas notificações e os ícones perto do relógio. É isso que faz a barra e a tinta funcionarem. Ele não lê o que você digita em outros programas e não envia nada disso. No PC ficam só os seus ajustes, quantas vezes você abriu cada app por ele, para ordenar a busca, e um registro de erros, o `nanquim.log`.
+**O que ele acompanha:** as janelas abertas, a posição do mouse, o volume do som, o idioma do teclado, a música tocando, suas notificações e os ícones perto do relógio. É isso que faz a barra e a tinta funcionarem. Ele não lê o que você digita em outros programas e não envia nada disso. No PC ficam só os seus ajustes, quantas vezes você abriu cada app por ele, para ordenar a busca, e um registro de erros, o `nanquim.log`.
 
 ## Versões do Windows
 

@@ -61,6 +61,11 @@ static unsafe class W
     [DllImport(G)] static extern int GetDeviceCaps(IntPtr dc, int i);
     public static int Frequencia() { var dc = GetDC(IntPtr.Zero); int f = GetDeviceCaps(dc, 116); ReleaseDC(IntPtr.Zero, dc); return f; }
     [DllImport(U)] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport(U)] public static extern IntPtr GetKeyboardLayout(uint th);
+    [DllImport(U)] public static extern int GetKeyboardLayoutList(int n, IntPtr[] l);
+    [StructLayout(LayoutKind.Sequential)] public struct GUIINFO { public int Tam, Flags; public IntPtr Ativa, Foco, Captura, Menu, Move, Cursor; public RECT Rc; }
+    [DllImport(U)] public static extern bool GetGUIThreadInfo(uint th, ref GUIINFO g);
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] public static extern int SHLoadIndirectString(string s, char[] b, int n, IntPtr z);
     [DllImport(U)] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
     [DllImport(U)] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
     [DllImport(U)] public static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr mod, EventoProc p, uint pid, uint tid, uint f);
