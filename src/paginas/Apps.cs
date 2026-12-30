@@ -119,7 +119,7 @@ class Apps : Pagina
         if (q == "" && aba != "todos") l = [.. l.Where(a => Tipos.De(a) == aba)];
         titulo.Trocar(q == "" ? l.Count == 0 && aba != "todos" ? "Vazio. Botão direito num app o move para cá" : "Os mais usados primeiro" : l.Count == 1 ? "1 app encontrado" : $"{l.Count} apps encontrados");
         // A mesma lista de antes não é refeita: abrir de novo sai na hora.
-        var chave = q + "|" + aba + "|" + string.Join('|', l.Select(a => a.Id)); if (chave == listada && pecas.Count > 0) { Marcar(q == "" ? -1 : 0); return; }
+        var chave = Catalogo.Trocas + "|" + q + "|" + aba + "|" + string.Join('|', l.Select(a => a.Id)); if (chave == listada && pecas.Count > 0) { Marcar(q == "" ? -1 : 0); return; }
         listada = chave; grade.Children.Clear(); pecas.Clear();
         foreach (var a in q == "" ? l : l.Take(36)) Por(Peca(a), () => { Fechar(); Catalogo.Abrir(a); }, a);
         if (q == "" && aba == "jogos") Por(Celula(U.Ico("\uE710", 28, T.Texto), "Adicionar jogo"), Adicionar);

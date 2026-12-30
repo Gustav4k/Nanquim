@@ -177,6 +177,27 @@ static unsafe class W
         return (exe, id);
     }
 
+    [ComImport, Guid("000214fa-0000-0000-c000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IExtractIcon { [PreserveSig] int GetIconLocation(uint f, [Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arq, int n, out int i, out uint como); }
+    [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem { [PreserveSig] int BindToHandler(IntPtr bc, in Guid bh, in Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+    [DllImport(S, CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName")] static extern int SHCreateItem(string n, IntPtr bc, in Guid iid, out IShellItem v);
+
+    /// <summary>De que arquivo sai o ícone de um app, e qual deles. Nulo quando o Windows não diz.</summary>
+    public static (string arq, int i)? OndeIcone(string nome)
+    {
+        if (SHCreateItem(nome, IntPtr.Zero, typeof(IShellItem).GUID, out var it) != 0) return null;
+        object o = null;
+        try
+        {
+            var s = new StringBuilder(1024);
+            if (it.BindToHandler(IntPtr.Zero, new Guid("3981e225-f559-11d3-8e3a-00c04f6837d5"), typeof(IExtractIcon).GUID, out o) != 0 || o is not IExtractIcon x || x.GetIconLocation(0, s, s.Capacity, out int i, out uint como) != 0 || s.Length == 0) return null;
+            var arq = Environment.ExpandEnvironmentVariables(s.ToString()); if (arq.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) arq = new Uri(arq).LocalPath;
+            return (arq, (como & 0x8) != 0 ? 0 : i); // 0x8: o número é só a etiqueta do Windows para a cópia guardada dele
+        }
+        finally { if (o != null) Marshal.ReleaseComObject(o); Marshal.ReleaseComObject(it); }
+    }
+
     public static BitmapSource Icone(string nome, int px)
     {
         var iid = typeof(IShellItemImageFactory).GUID;

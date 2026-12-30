@@ -1,3 +1,10 @@
+# 2.4.2
+
+## Correções
+- Quando um app se atualiza e muda de ícone, o ícone novo aparece na barra sozinho, em menos de um minuto
+- O Windows às vezes continua entregando o ícone antigo: agora o Nanquim lê o desenho direto do arquivo do app
+- Ícones que apareciam minúsculos, como o do File Pilot, enchem a forma
+
 # 2.4.1
 
 ## Novidades

@@ -97,7 +97,7 @@ class App : Application
 
         if (Config.Atual.TemaAuto) Config.Atual.Tema = Config.Atual.TemaDaHora(DateTime.Now.Hour);
         Bandeja.Ligar(); Montar(); Clima.Mudou += Escrita.Reler; _ = Clima.Buscar(); Relogio(60, () => _ = Clima.Buscar()); // só vai à internet se a última previsão tiver 20 minutos ou tiver falhado
-        Relogio(20, () => { TemaDoDia(); if (Papel.Semente != semente) Pintar(); }); // meia-noite: nasce outro desenho
+        Relogio(20, () => { TemaDoDia(); if (Papel.Semente != semente) Pintar(); Gota?.ConferirIcones(); }); // meia-noite: nasce outro desenho
         Catalogo.Atualizar(() => { Config.Salvar(); Gota?.Atualizar(); });
         Relogio(1, () => { Gota?.Vigiar(); }); Compativel.Conferir(); Atualizacao.Ligar();
         if (Teste)

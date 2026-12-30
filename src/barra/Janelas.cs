@@ -66,7 +66,9 @@ static class Janelas
 static class Catalogo
 {
     public static volatile IReadOnlyList<AppRef> Apps = [];
-    static readonly ConcurrentDictionary<string, BitmapSource> icones = new();
+    static readonly ConcurrentDictionary<string, (BitmapSource img, string marca, AppRef app)> icones = new();
+    /// <summary>Sobe quando um ícone já mostrado muda: as listas prontas se refazem.</summary>
+    public static int Trocas;
     static readonly ConcurrentDictionary<string, string> nomes = new();
     static readonly BlockingCollection<Action> fila = [];
     static DateTime lido;
@@ -107,6 +109,7 @@ static class Catalogo
             if (Config.Atual.Fixados == null) Config.Atual.Fixados = FixadosDoWindows(sh);
             else if (Config.Atual.Fixados.Any(a => Batizar(a) != a)) App.Ui(() => Config.Atual.Fixados = [.. Config.Atual.Fixados.Select(Batizar)]);
             if (pronto != null) App.Ui(pronto);
+            Conferir(icones.Keys);
         });
     }
 
@@ -142,14 +145,46 @@ static class Catalogo
 
     public static void Icone(AppRef a, Action<BitmapSource> usar)
     {
-        if (icones.TryGetValue(a.Id, out var b)) { usar(b); return; }
+        if (icones.TryGetValue(a.Id, out var g)) { usar(g.img); return; }
         fila.Add(() =>
         {
-            var b = Cheio(W.Icone(Path.IsPathRooted(a.Id) ? a.Id : @"shell:AppsFolder\" + a.Id, 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null);
-            if (b != null && Proprio.EhLogo(b)) b = Proprio.Achar(a.Exe);
-            var i = Icones.Recortar(b ?? Inicial(a.Nome));
-            icones[a.Id] = i;
+            var marca = Marca(a); var i = Desenho(a);
+            icones[a.Id] = (i, marca, a);
             App.Ui(() => usar(i));
+        });
+    }
+
+    static string Endereco(AppRef a) => Path.IsPathRooted(a.Id) ? a.Id : @"shell:AppsFolder\" + a.Id;
+    /// <summary>Muda quando o app se atualiza: o arquivo do ícone é outro (nos da loja o caminho leva a versão) ou foi regravado.</summary>
+    static string Marca(AppRef a) => W.OndeIcone(Endereco(a)) is { } o && (a.Id.Contains('!') || File.Exists(o.arq)) ? o.arq + "|" + o.i + "|" + File.GetLastWriteTimeUtc(o.arq).Ticks : null;
+
+    public static BitmapSource Desenho(AppRef a)
+    {
+        var b = W.OndeIcone(Endereco(a)) is { } o ? Cheio(Proprio.DoArquivo(o.arq, o.i)) : null;
+        b ??= Cheio(W.Icone(Endereco(a), 256)) ?? (a.Exe != null ? Cheio(W.Icone(a.Exe, 256)) : null);
+        if (b != null && Proprio.EhLogo(b)) b = Proprio.Achar(a.Exe);
+        return Icones.Recortar(b ?? Inicial(a.Nome));
+    }
+
+    static readonly HashSet<string> esperando = [];
+    /// <summary>Procura ícones que mudaram desde que foram lidos. A troca espera o arquivo ficar quieto: no meio da atualização ele está pela metade.</summary>
+    public static void Conferir(IEnumerable<string> ids)
+    {
+        var l = ids.ToList();
+        fila.Add(() =>
+        {
+            foreach (var id in l)
+                if (icones.TryGetValue(id, out var g) && Marca(g.app) is { } m && m != g.marca && esperando.Add(id)) Trocar(id, m);
+        });
+    }
+    static async void Trocar(string id, string vista)
+    {
+        await Task.Delay(8000);
+        fila.Add(() =>
+        {
+            var g = icones[id]; var m = Marca(g.app); if (m != null && m != vista) { Trocar(id, m); return; }
+            esperando.Remove(id); if (m == null) return; // sumiu no meio da troca: a próxima conferência vê
+            icones[id] = (Desenho(g.app), m, g.app); Trocas++; App.Ui(() => App.Gota?.IconeMudou(id));
         });
     }
 

@@ -242,6 +242,15 @@ static class Autoteste
         Ok(string.Join("", Gota.Juntar(["a", "b", "c", "d", "janela:9"], ["c", "a", "e"])) == "cdabe", "ordem da barra: app fechado guarda o lugar");
         Ok(string.Join(" ", Proprio.Ordem([("img/logo.png", 900), ("a/icon.png", 900), ("foto.png", 900), ("icon.ico", 900), ("tray-icon.png", 100)])) == "icon.ico a/icon.png img/logo.png", "ícone próprio: escolhe o arquivo certo");
         Ok(Proprio.Projeto(@"C:\P\Nyx\node_modules\electron\dist\electron.exe") == @"C:\P\Nyx" && Proprio.Projeto(@"C:\P\Nyx.exe") == null, "ícone próprio: acha o projeto");
+        var ico = Path.Combine(Path.GetTempPath(), $"nanquim-{Environment.ProcessId}.ico"); // o Windows guarda o primeiro; tem de valer o do arquivo
+        byte[] Meio(byte r, byte b)
+        {
+            var px = new byte[256 * 256 * 4]; for (int k = 0; k < px.Length; k += 4) (px[k], px[k + 2], px[k + 3]) = (b, r, 255);
+            var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(256, 256, 96, 96, PixelFormats.Bgra32, null, px, 1024)));
+            var m = new MemoryStream(); e.Save(m); File.WriteAllBytes(ico, [0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0, .. BitConverter.GetBytes((int)m.Length), 22, 0, 0, 0, .. m.ToArray()]);
+            var d = Catalogo.Desenho(new("Teste", ico, null)); var c = new byte[4]; d.CopyPixels(new Int32Rect(72, 72, 1, 1), c, 4, 0); return c;
+        }
+        try { var antes = Meio(230, 0); var depois = Meio(0, 230); Ok(antes[2] > 200 && depois[0] > 200 && depois[2] < 40, "ícone: arquivo trocado aparece na hora"); } finally { File.Delete(ico); }
         Ok(Situacao.Atencao(60, 20, [("C:", 30)], [("SSD", 0)], false, 3).Count == 0 && Situacao.Atencao(95, 95, [("C:", 5)], [("SSD", 2)], true, 20).Count == 5, "situação do PC: calada quando está tudo bem, avisa cada problema");
         Ok(!Compativel.Avisa(26300, 0) && Compativel.Avisa(22631, 0) && !Compativel.Avisa(22631, 22631), "versão do Windows: avisa uma vez, só na que não foi testada");
         const string Pub = "{\"tag_name\":\"v9.1.0\",\"body\":\"- solto\\r\\n## Correções\\r\\n- **um** [bug](http://x)\",\"assets\":[{\"name\":\"N.exe\",\"size\":5,\"digest\":\"sha256:AB\",\"browser_download_url\":\"" + Atualizacao.Repo + "/releases/download/v9.1.0/N.exe\"}]}";

@@ -41,6 +41,12 @@ static class Proprio
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int k = (y * w + x) * 4, c = y * 16 / h * 16 + x * 16 / w; s[c] += p[k] * .114 + p[k + 1] * .587 + p[k + 2] * .299; n[c]++; }
         return [.. s.Select((v, i) => (byte)Math.Round(v / Math.Max(1, n[i])))];
     }
+    /// <summary>O ícone direto do arquivo. O Windows guarda uma cópia e segue entregando a velha depois que o app se atualiza.</summary>
+    public static BitmapSource DoArquivo(string arq, int i)
+    {
+        if (PrivateExtractIconsW(arq, i, 256, 256, out var ic, out _, 1, 0) != 1 || ic == IntPtr.Zero) return null;
+        try { return De(ic); } finally { DestroyIcon(ic); }
+    }
     static bool Iguais(byte[] a, byte[] b) => a.Zip(b, (x, y) => Math.Abs(x - y)).Average() < 4;
     public static bool EhLogo(BitmapSource b) => Iguais(Tons(b), Logo);
 

@@ -54,7 +54,7 @@ class ListaBandeja : Popup
 
     void Montar(List<Bandeja.Escondido> l)
     {
-        var nova = string.Join('|', l.Select(e => $"{e.App.Id} {e.Icone?.Dono} {e.Icone?.Id}")); if (nova == chave && pilha.Children.Count > 0) return;
+        var nova = Catalogo.Trocas + "|" + string.Join('|', l.Select(e => $"{e.App.Id} {e.Icone?.Dono} {e.Icone?.Id}")); if (nova == chave && pilha.Children.Count > 0) return;
         chave = nova; marcada = null; pilha.Children.Clear();
         foreach (var e in l)
         {

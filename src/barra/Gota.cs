@@ -17,7 +17,7 @@ class Gota : Window
     public enum Estado { Repouso, Doca, Aberta }
     class Item
     {
-        public AppRef App; public List<Jan> Jans = []; public Peca Peca; public Grid Img; public Image Viva; public Border Marca; public FrameworkElement Caixa; public bool Pisca; public int Pulos;
+        public AppRef App; public List<Jan> Jans = []; public Peca Peca; public Grid Img; public Image Viva; public Border Marca; public FrameworkElement Caixa; public bool Pisca; public int Pulos; public Action Vestir;
     }
     const double Pe = 3, LargPagina = 860, AltPagina = 624, AltLinha = 42;
     readonly Grid raiz = new(), miolo = new() { VerticalAlignment = VerticalAlignment.Bottom }, paginas = new(); readonly Vidro forma = new();
@@ -437,7 +437,7 @@ class Gota : Window
         var cinza = new Image(); it.Viva = new Image { Opacity = Config.Atual.IconesPB ? 0 : 1 };
         it.Img = new Grid { Width = 26, Height = 26, Margin = new(0, 0, 0, 3), VerticalAlignment = VerticalAlignment.Center, Children = { cinza, it.Viva } };
         RenderOptions.SetBitmapScalingMode(cinza, BitmapScalingMode.HighQuality); RenderOptions.SetBitmapScalingMode(it.Viva, BitmapScalingMode.HighQuality);
-        Catalogo.Icone(app, b => { it.Viva.Source = b; if (Config.Atual.IconesPB) cinza.Source = Icones.Cinza(b); });
+        it.Vestir = () => Catalogo.Icone(app, b => { it.Viva.Source = b; if (Config.Atual.IconesPB) cinza.Source = Icones.Cinza(b); }); it.Vestir();
         it.Marca = new Border { Height = 3, Width = 0, CornerRadius = new(2), Margin = new(0, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center };
         it.Peca = new Peca(new Grid { Width = T.PecaAltura, Height = T.PecaAltura, Children = { it.Img, it.Marca } }, app.Nome, () => Clicar(it)) { Width = T.PecaAltura, Height = T.PecaAltura, Padding = new(0) };
         ToolTipService.SetPlacement(it.Peca, System.Windows.Controls.Primitives.PlacementMode.Top);
@@ -458,6 +458,11 @@ class Gota : Window
         return it;
     }
 
+    public void ConferirIcones() => Catalogo.Conferir(itens.Select(i => i.App.Id));
+    public void IconeMudou(string id)
+    {
+        if (itens.FirstOrDefault(i => i.App.Id == id) is { } it) { it.Vestir(); it.Img.Gelatina(); }
+    }
     static void Tingir(Item it, bool sim) { if (Config.Atual.IconesPB) it.Viva.Anima(OpacityProperty, sim || it.Peca.IsMouseOver ? 1 : 0, T.Medio); }
 
     // O ícone sobe, a superfície da gota incha embaixo dele e os vizinhos abrem caminho.
