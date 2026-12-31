@@ -64,11 +64,11 @@ class ListaBandeja : Popup
             var p = new Peca(U.Linha(12, img, nome), e.App.Nome, () => { if (soFechar) { soFechar = false; return; } IsOpen = false; Catalogo.Abrir(e.App); }, "#00000000")
             { Height = 42, Padding = new(12, 0, 16, 0), HorizontalContentAlignment = HorizontalAlignment.Left };
             System.Windows.Automation.AutomationProperties.SetAutomationId(p, "bandeja");
-            p.ToolTip = e.Icone is not { } ico ? "Este app não entregou o menu dele. Clique para abrir." : (ico.Dica == "" ? "" : ico.Dica + "\n") + "Botão direito: opções do app";
+            p.ToolTip = e.Icone is not { } ico ? "Este app não entregou o menu dele. Clique para abrir.".Tr() : (ico.Dica == "" ? "" : ico.Dica + "\n") + "Botão direito: opções do app".Tr();
             p.PreviewMouseRightButtonUp += (_, a) => { a.Handled = true; if (e.Icone != null) Opcoes(p, e.Icone); };
             pilha.Children.Add(p);
         }
-        if (l.Count == 0) { var t = U.Txt("Nenhum app escondido agora", 14, T.TextoSuave); t.Margin = new(12, 10, 12, 10); pilha.Children.Add(t); }
+        if (l.Count == 0) { var t = U.Txt("Nenhum app escondido agora".Tr(), 14, T.TextoSuave); t.Margin = new(12, 10, 12, 10); pilha.Children.Add(t); }
     }
 
     void Opcoes(Peca p, Bandeja.Icone ico)

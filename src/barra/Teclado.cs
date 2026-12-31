@@ -7,13 +7,13 @@ namespace Nanquim;
 static class Teclado
 {
     public record Um(IntPtr H, string Idioma, string Qual, string Nome);
-    static IntPtr[] lista = []; static Um[] feitos = [];
+    static IntPtr[] lista = []; static Um[] feitos = []; static bool ingles;
 
     public static Um[] Todos()
     {
         int n = W.GetKeyboardLayoutList(0, null); var l = new IntPtr[n]; n = W.GetKeyboardLayoutList(n, l); l = l[..n];
-        if (l.SequenceEqual(lista)) return feitos;
-        var d = l.Select(Ler).ToArray(); lista = l;
+        if (l.SequenceEqual(lista) && ingles == Lingua.Ingles) return feitos;
+        var d = l.Select(Ler).ToArray(); lista = l; ingles = Lingua.Ingles;
         return feitos = [.. d.Select((x, i) => new Um(l[i], x.idioma, Qual(x.idioma, x.regiao, x.texto, d.Count(o => o.idioma == x.idioma) > 1), x.nome))];
     }
 
@@ -35,12 +35,12 @@ static class Teclado
     static (string idioma, string regiao, string texto, string nome) Ler(IntPtr h)
     {
         uint v = (uint)(long)h; string idioma = "??", regiao = "", lingua = "", texto = "", nome = "";
-        try { var c = CultureInfo.GetCultureInfo((int)(v & 0xFFFF)); idioma = c.TwoLetterISOLanguageName.ToUpperInvariant(); lingua = c.DisplayName; regiao = new RegionInfo(c.Name).TwoLetterISORegionName; } catch (ArgumentException) { }
+        try { var c = CultureInfo.GetCultureInfo((int)(v & 0xFFFF)); idioma = c.TwoLetterISOLanguageName.ToUpperInvariant(); lingua = Lingua.Ingles ? c.EnglishName : c.DisplayName; regiao = new RegionInfo(c.Name).TwoLetterISORegionName; } catch (ArgumentException) { }
         using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Keyboard Layouts");
         string PorId(string id) => k?.GetSubKeyNames().FirstOrDefault(s => { using var x = k.OpenSubKey(s); return string.Equals(x?.GetValue("Layout Id") as string, id, StringComparison.OrdinalIgnoreCase); });
         if (k != null && Registro(v, PorId) is { } r) { using var x = k.OpenSubKey(r); texto = x?.GetValue("Layout Text") as string ?? ""; nome = Traduzir(x?.GetValue("Layout Display Name") as string) ?? texto; }
         if (lingua != "") lingua = char.ToUpper(lingua[0]) + lingua[1..];
-        return (idioma, regiao, texto, lingua == "" || nome.StartsWith(lingua.Split(' ')[0], StringComparison.OrdinalIgnoreCase) ? nome : nome == "" ? lingua : $"{lingua}, teclado {nome}");
+        return (idioma, regiao, texto, lingua == "" || nome.StartsWith(lingua.Split(' ')[0], StringComparison.OrdinalIgnoreCase) ? nome : nome == "" ? lingua : "{0}, teclado {1}".Tr(lingua, nome));
     }
 
     static string Traduzir(string s) { var b = new char[200]; return s != null && W.SHLoadIndirectString(s, b, b.Length, IntPtr.Zero) == 0 ? new string(b).TrimEnd('\0') : null; }

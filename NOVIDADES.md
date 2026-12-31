@@ -1,3 +1,13 @@
+# 2.4.3
+
+## Novidades
+- O Nanquim agora fala inglês. A aba Idioma, nos Ajustes, troca entre português, inglês ou o idioma do seu Windows
+- Em inglês mudam também as datas, a previsão do tempo, os avisos de atualização e o instalador
+
+## What's new
++ Nanquim now speaks English. The Language tab in Settings switches between Portuguese, English or the language of your Windows
++ Dates, weather, update notices and the installer are in English too
+
 # 2.4.2
 
 ## Correções

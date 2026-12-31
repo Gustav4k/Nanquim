@@ -19,12 +19,12 @@ class Rapido : StackPanel
         musica.Height = 72; musica.Margin = new(0, 0, 0, 10);
 
         wifi = new Ficha("\uE701", "Wi-Fi", RadioKind.WiFi, "ms-availablenetworks:", "ms-settings:network-wifi", Pagina.Uri, NomeDaRede);
-        blue = new Ficha("\uE702", "Bluetooth", RadioKind.Bluetooth, "ms-settings:bluetooth", "ms-settings:bluetooth", Pagina.Uri, () => "Ligado");
+        blue = new Ficha("\uE702", "Bluetooth", RadioKind.Bluetooth, "ms-settings:bluetooth", "ms-settings:bluetooth", Pagina.Uri, () => "Ligado".Tr());
         var grandes = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, T.Vao), Children = { wifi, blue } };
 
         somIco = U.Ico("\uE767", 18); somTxt = U.Txt("", T.TxtM, peso: FontWeights.SemiBold); somTxt.Width = 34; somTxt.TextAlignment = TextAlignment.Right;
-        mudo = new Peca(somIco, "Silenciar", () => { Volume.Mudo(!Volume.Ler().mudo); LerSom(); }) { Width = 48, Height = 48 };
-        var saida = new Peca(U.Ico("\uE76C", 14), "Saídas de som", () => Pagina.Uri("ms-settings:sound")) { Width = 40, Height = 48, ToolTip = "Escolher a saída de som" };
+        mudo = new Peca(somIco, "Silenciar".Tr(), () => { Volume.Mudo(!Volume.Ler().mudo); LerSom(); }) { Width = 48, Height = 48 };
+        var saida = new Peca(U.Ico("\uE76C", 14), "Saídas de som".Tr(), () => Pagina.Uri("ms-settings:sound")) { Width = 40, Height = 48, ToolTip = "Escolher a saída de som".Tr() };
         som = new Slider { Maximum = 100, SmallChange = 2, LargeChange = 10, IsMoveToPointEnabled = true, Style = (Style)Application.Current.Resources["Cursor"], FocusVisualStyle = (Style)Application.Current.Resources["FocoPeca"], VerticalAlignment = VerticalAlignment.Center, Margin = new(6, 0, 6, 0), Height = 32, Cursor = Cursors.Hand };
         AutomationProperties.SetName(som, "Volume");
         som.ValueChanged += (_, _) => { if (lendo) return; int v = (int)Math.Round(som.Value); Volume.Por(v); if (v > 0) Volume.Mudo(false); LerSom(); };
@@ -35,7 +35,7 @@ class Rapido : StackPanel
 
         // O que não coube aqui continua a um clique, no painel do próprio Windows.
         var pe = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0), Children = {
-            Pagina.Pe("\uE713", "Configurações", () => Pagina.Uri("ms-settings:")), Pagina.Pe("\uE8A7", "Painel do Windows", () => { Pagina.Fechar(); W.Teclas(0x5B, 'A'); }) } };
+            Pagina.Pe("\uE713", "Configurações".Tr(), () => Pagina.Uri("ms-settings:")), Pagina.Pe("\uE8A7", "Painel do Windows".Tr(), () => { Pagina.Fechar(); W.Teclas(0x5B, 'A'); }) } };
 
         foreach (var e in new UIElement[] { musica, grandes, linha, Pagina.Risco(), calendario, Pagina.Risco(), pe }) Children.Add(e);
     }
@@ -47,10 +47,10 @@ class Rapido : StackPanel
         lendo = true; try { if (!som.IsMouseCaptureWithin) som.Value = Math.Max(0, v); } finally { lendo = false; }
         som.IsEnabled = mudo.IsEnabled = v >= 0; som.Opacity = calado ? .4 : 1;
         somIco.Trocar(Volume.Icone(v, calado)); somTxt.Text = v < 0 ? "" : v.ToString();
-        AutomationProperties.SetName(mudo, calado ? "Ativar o som" : "Silenciar");
+        AutomationProperties.SetName(mudo, calado ? "Ativar o som".Tr() : "Silenciar".Tr());
     }
 
-    static string NomeDaRede() => NetworkInformation.GetConnectionProfiles().FirstOrDefault(p => p.IsWlanConnectionProfile && p.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None)?.ProfileName ?? "Não conectado";
+    static string NomeDaRede() => NetworkInformation.GetConnectionProfiles().FirstOrDefault(p => p.IsWlanConnectionProfile && p.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None)?.ProfileName ?? "Não conectado".Tr();
 
     /// <summary>Um rádio do computador: o corpo liga e desliga, a seta abre a lista. Ligado = bloco invertido.</summary>
     class Ficha : Grid
@@ -73,7 +73,7 @@ class Rapido : StackPanel
                 finally { ocupado = false; }
                 Ler();
             }) { HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new(14, 0, 44, 0) };
-            lado = new Peca(seta, "Ver " + nome, () => abrir(lista)) { Margin = new(4), ToolTip = tipo == RadioKind.WiFi ? "Ver as redes" : "Ver os aparelhos" };
+            lado = new Peca(seta, "Ver ".Tr() + nome, () => abrir(lista)) { Margin = new(4), ToolTip = tipo == RadioKind.WiFi ? "Ver as redes".Tr() : "Ver os aparelhos".Tr() };
             ColumnDefinitions.Add(new()); ColumnDefinitions.Add(new() { Width = new(44) });
             Children.Add(corpo.Em(0, 0, 2)); Children.Add(lado.Em(1, 0));
             Pintar(false, "");
@@ -91,7 +91,7 @@ class Rapido : StackPanel
                     if (!negado) radio = (await Radio.GetRadiosAsync()).FirstOrDefault(r => r.Kind == tipo);
                 }
                 bool on = radio?.State == RadioState.On;
-                Pintar(on, on ? ligado() : radio == null ? "Abrir ajustes" : "Desligado");
+                Pintar(on, on ? ligado() : radio == null ? "Abrir ajustes".Tr() : "Desligado".Tr());
             }
             catch (Exception e) { Registro.Erro(nome, e); negado = true; }
             finally { ocupado = false; }

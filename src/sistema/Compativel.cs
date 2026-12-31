@@ -21,14 +21,14 @@ class AvisoWindows : Balao
 {
     public AvisoWindows(int build)
     {
-        Title = "Aviso do Nanquim"; AutomationProperties.SetName(this, Title);
+        Title = "Aviso do Nanquim".Tr(); AutomationProperties.SetName(this, Title);
         var marca = new Marca(30, T.Texto);
-        var texto = U.Txt($"O seu Windows é a build {build}, em que o Nanquim ainda não foi testado. Ele deve funcionar, mas alguma parte pode aparecer errada.\n\nSe isso acontecer, Ctrl+Alt+Q traz o Windows original de volta na hora.", 14);
+        var texto = U.Txt("O seu Windows é a build {0}, em que o Nanquim ainda não foi testado. Ele deve funcionar, mas alguma parte pode aparecer errada.\n\nSe isso acontecer, Ctrl+Alt+Q traz o Windows original de volta na hora.".Tr(build), 14);
         texto.TextWrapping = TextWrapping.Wrap; texto.TextTrimming = TextTrimming.None; texto.LineHeight = 20; texto.Margin = new(0, 18, 0, 20);
-        var voltar = new Peca(Rotulo("Voltar ao Windows"), "Voltar ao Windows original", App.Sair, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0) };
-        var certo = Rotulo("Continuar"); certo.Foreground = T.Tinta(T.Atual.SobreDestaque);
-        var continuar = new Peca(certo, "Continuar", () => { Config.Atual.BuildAvisada = build; Config.Salvar(); Sumir(); }, T.Atual.Destaque, T.Atual.Destaque) { Height = 48 };
-        Montar(marca, U.Linha(16, marca, U.Txt("Windows ainda não testado", 22, peso: FontWeights.SemiBold, grande: true)), texto,
+        var voltar = new Peca(Rotulo("Voltar ao Windows".Tr()), "Voltar ao Windows original".Tr(), App.Sair, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0) };
+        var certo = Rotulo("Continuar".Tr()); certo.Foreground = T.Tinta(T.Atual.SobreDestaque);
+        var continuar = new Peca(certo, "Continuar".Tr(), () => { Config.Atual.BuildAvisada = build; Config.Salvar(); Sumir(); }, T.Atual.Destaque, T.Atual.Destaque) { Height = 48 };
+        Montar(marca, U.Linha(16, marca, U.Txt("Windows ainda não testado".Tr(), 22, peso: FontWeights.SemiBold, grande: true)), texto,
             new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Children = { voltar, continuar } });
     }
 }

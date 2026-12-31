@@ -10,64 +10,78 @@ namespace Nanquim;
 /// <summary>Matéria, letra, o que vai escrito na água e o comportamento. Tudo vale na hora.</summary>
 class Ajustes : Pagina
 {
-    readonly List<UIElement> partes = []; readonly Dictionary<string, Border> quadros = []; int vista = -1;
+    readonly List<UIElement> partes = []; readonly Dictionary<string, Border> quadros = []; int vista = -1; static bool naLingua;
     readonly Situacao situacao = new(); readonly TextBlock qual = U.Txt("", T.TxtM, T.SobreDestaque, FontWeights.SemiBold); readonly Peca pendente;
     public Ajustes() : base("ajustes")
     {
-        pendente = new Peca(qual, "Instalar atualização", Atualizacao.Retomar, T.Atual.Destaque, T.Atual.Destaque) { Height = 52, Margin = new(0, 0, 0, 4), Visibility = Visibility.Collapsed };
+        pendente = new Peca(qual, "Instalar atualização".Tr(), Atualizacao.Retomar, T.Atual.Destaque, T.Atual.Destaque) { Height = 52, Margin = new(0, 0, 0, 4), Visibility = Visibility.Collapsed };
         Padding = new(14, 14, 10, 2); var cfg = Config.Atual;
         var temas = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0) };
         foreach (var t in Tema.Todos)
         {
             bool este = t.Id == T.Atual.Id;
             var q = quadros[t.Id] = new Border { Height = 104, CornerRadius = new(T.RaioPeca - 3), Background = T.Trilho, BorderBrush = este ? T.Destaque : T.Trilho, BorderThickness = new(este ? 2 : 1), Margin = new(4, 4, 4, 0) };
-            var f = U.Txt(t.Frase, T.TxtP, T.TextoSuave); var tx = U.Coluna(1, U.Txt(t.Nome, 16, T.Texto, FontWeights.SemiBold), f); tx.Margin = new(10, 7, 6, 9);
-            temas.Children.Add(new Peca(new StackPanel { Children = { q, tx } }, "Tema " + t.Nome + (este ? ", em uso" : ""), () => App.TrocarTema(t.Id)) { HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new(0, 0, T.Vao, 0), ToolTip = t.Frase });
+            var f = U.Txt(t.Frase.Tr(), T.TxtP, T.TextoSuave); var tx = U.Coluna(1, U.Txt(t.Nome.Tr(), 16, T.Texto, FontWeights.SemiBold), f); tx.Margin = new(10, 7, 6, 9);
+            temas.Children.Add(new Peca(new StackPanel { Children = { q, tx } }, "Tema ".Tr() + t.Nome.Tr() + (este ? ", em uso".Tr() : ""), () => App.TrocarTema(t.Id)) { HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new(0, 0, T.Vao, 0), ToolTip = t.Frase.Tr() });
         }
 
-        var letras = Opcoes(Escrita.Todas.Select(l => (l.Id, l.Nome, (UIElement)new Amostra(l))), () => cfg.Letra, v => { cfg.Letra = v; Escrita.Reler(); }, "Letra ", 92);
-        var efeitos = Opcoes([("escorrer", "Escorrer", null), ("redemoinho", "Redemoinho", null), ("windows", "Do Windows", null)], () => cfg.Efeito, v => { cfg.Efeito = v; Sistema.AnimacaoNativa(v == "windows"); }, "Ao minimizar: ", 44);
+        var letras = Opcoes(Escrita.Todas.Select(l => (l.Id, l.Nome.Tr(), (UIElement)new Amostra(l))), () => cfg.Letra, v => { cfg.Letra = v; Escrita.Reler(); }, "Letra ".Tr(), 92);
+        var efeitos = Opcoes([("escorrer", "Escorrer".Tr(), null), ("redemoinho", "Redemoinho".Tr(), null), ("windows", "Do Windows".Tr(), null)], () => cfg.Efeito, v => { cfg.Efeito = v; Sistema.AnimacaoNativa(v == "windows"); }, "Ao minimizar: ".Tr(), 44);
 
-        var tracos = Opcoes(Fluido.Tracos.Select(t => (t.id, t.nome, (UIElement)(quadros[t.id] = new Border { Width = 186, Height = 84, CornerRadius = new(T.RaioPeca - 3), Background = T.Trilho }))), () => cfg.Traco, v => { cfg.Traco = v; Redesenhar(); }, "Traço ", 118);
-        TextBox texto = null; var palavra = Campo("Palavra que vira desenho", cfg.Palavra, 40, v => { if (v == cfg.Palavra) return; cfg.Palavra = v; Redesenhar(); }, c => texto = c); palavra.ToolTip = "Seu nome, por exemplo. A mesma palavra dá sempre o mesmo desenho. Vazia, volta a nascer um por dia";
-        var outro = new Peca(U.Linha(10, U.Ico("\uE72C", 15), U.Txt("Outro desenho", T.TxtM)), "Outro desenho", () => { cfg.Palavra = texto.Text = ""; cfg.Desenho++; Redesenhar(); }) { Height = 46, ToolTip = "Todo dia nasce um novo; este botão adianta" };
+        var tracos = Opcoes(Fluido.Tracos.Select(t => (t.id, t.nome.Tr(), (UIElement)(quadros[t.id] = new Border { Width = 186, Height = 84, CornerRadius = new(T.RaioPeca - 3), Background = T.Trilho }))), () => cfg.Traco, v => { cfg.Traco = v; Redesenhar(); }, "Traço ".Tr(), 118);
+        TextBox texto = null; var palavra = Campo("Palavra que vira desenho".Tr(), cfg.Palavra, 40, v => { if (v == cfg.Palavra) return; cfg.Palavra = v; Redesenhar(); }, c => texto = c); palavra.ToolTip = "Seu nome, por exemplo. A mesma palavra dá sempre o mesmo desenho. Vazia, volta a nascer um por dia".Tr();
+        var outro = new Peca(U.Linha(10, U.Ico("\uE72C", 15), U.Txt("Outro desenho".Tr(), T.TxtM)), "Outro desenho".Tr(), () => { cfg.Palavra = texto.Text = ""; cfg.Desenho++; Redesenhar(); }) { Height = 46, ToolTip = "Todo dia nasce um novo; este botão adianta".Tr() };
         var nascer = Lado(palavra, 2, outro, 1);
-        var genios = Opcoes([("calma", "Calma", null), ("viva", "Viva", null), ("tempestade", "Tempestade", null)], () => cfg.Genio, v => Mar.Genio = cfg.Genio = v, "Temperamento: ", 44);
-        var formas = Opcoes([("gota", "Gota", null), ("pedra", "Pedra", null), ("lamina", "Lâmina", null)], () => cfg.Forma, v => { cfg.Forma = v; App.Gota.Medir(); }, "Forma: ", 44);
+        var genios = Opcoes([("calma", "Calma".Tr(), null), ("viva", "Viva".Tr(), null), ("tempestade", "Tempestade".Tr(), null)], () => cfg.Genio, v => Mar.Genio = cfg.Genio = v, "Temperamento: ".Tr(), 44);
+        var formas = Opcoes([("gota", "Gota".Tr(), null), ("pedra", "Pedra".Tr(), null), ("lamina", "Lâmina".Tr(), null)], () => cfg.Forma, v => { cfg.Forma = v; App.Gota.Medir(); }, "Forma: ".Tr(), 44);
 
         var escritos = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new(0, 0, -T.Vao, -T.Vao) };
         foreach (var (id, nome) in Escrita.Escritos)
-            escritos.Children.Add(Liga(nome, "", () => cfg.Escritos.Contains(id), v => { if (v) cfg.Escritos.Add(id); else cfg.Escritos.Remove(id); Escrita.Reler(); }, new(0, 0, T.Vao, T.Vao)));
+            escritos.Children.Add(Liga(nome.Tr(), "", () => cfg.Escritos.Contains(id), v => { if (v) cfg.Escritos.Add(id); else cfg.Escritos.Remove(id); Escrita.Reler(); }, new(0, 0, T.Vao, T.Vao)));
 
-        var cidade = Campo("Cidade", cfg.Cidade, 60, v => { if (v == "" || v == cfg.Cidade) return; cfg.Cidade = v; Config.Salvar(); _ = Clima.Buscar(); });
-        var nota = Campo("Nota", cfg.Nota, 400, v => { if (v == cfg.Nota) return; cfg.Nota = v; Config.Salvar(); Escrita.Reler(); });
-        nota.ToolTip = "Escreva e tecle Enter: a nota aparece na água";
+        var cidade = Campo("Cidade".Tr(), cfg.Cidade, 60, v => { if (v == "" || v == cfg.Cidade) return; cfg.Cidade = v; Config.Salvar(); _ = Clima.Buscar(); });
+        var nota = Campo("Nota".Tr(), cfg.Nota, 400, v => { if (v == cfg.Nota) return; cfg.Nota = v; Config.Salvar(); Escrita.Reler(); });
+        nota.ToolTip = "Escreva e tecle Enter: a nota aparece na água".Tr();
 
         var liga = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new(0, 0, -T.Vao, -T.Vao) }; Thickness m = new(0, 0, T.Vao, T.Vao);
         foreach (var e in new[] {
-            Liga("Tinta na área de trabalho", "Desligada, volta o seu papel de parede", () => cfg.TrocarPapel, v => { cfg.TrocarPapel = v; App.Remontar(); }, m),
-            Liga("O mouse pinta", "O rastro se desfaz na água", () => cfg.Pincel, v => Mar.Pincel = cfg.Pincel = v, m),
-            Liga("Tema acompanha o dia", "Claro das 6h às 18h, escuro à noite", () => cfg.TemaAuto, v => { cfg.TemaAuto = v; if (T.Atual.Claro) cfg.TemaClaro = T.Atual.Id; else cfg.TemaEscuro = T.Atual.Id; App.TemaDoDia(); }, m),
-            Liga("Doca sempre aberta", "A gota não encolhe quando o mouse sai", () => cfg.DocaFixa, v => { cfg.DocaFixa = v; App.Remontar(); }, m),
-            Liga("Ícones em preto e branco", "A cor aparece no app em uso", () => cfg.IconesPB, v => { cfg.IconesPB = v; App.Remontar(); }, m),
-            Liga("Esconder ícones da área de trabalho", "Nada é apagado: voltam ao desligar", () => cfg.EsconderIcones, v => { cfg.EsconderIcones = v; App.Remontar(); }, m),
-            Liga("Contorno nas janelas", "Mais forte na janela em uso", () => cfg.Bordas, v => { cfg.Bordas = v; Sistema.PintarBordas(v ? T.Atual : null); }, m),
-            Liga("Abrir junto com o Windows", "", () => Sistema.IniciaComWindows, v => Sistema.IniciaComWindows = v, m),
-            new Peca(U.Txt("Voltar ao Windows original", T.TxtM, peso: FontWeights.SemiBold), "Voltar ao Windows original", App.Sair) { Height = 58, Margin = m, ToolTip = "Ctrl+Alt+Q faz o mesmo de qualquer lugar" } }) liga.Children.Add(e);
+            Liga("Tinta na área de trabalho".Tr(), "Desligada, volta o seu papel de parede".Tr(), () => cfg.TrocarPapel, v => { cfg.TrocarPapel = v; App.Remontar(); }, m),
+            Liga("O mouse pinta".Tr(), "O rastro se desfaz na água".Tr(), () => cfg.Pincel, v => Mar.Pincel = cfg.Pincel = v, m),
+            Liga("Tema acompanha o dia".Tr(), "Claro das 6h às 18h, escuro à noite".Tr(), () => cfg.TemaAuto, v => { cfg.TemaAuto = v; if (T.Atual.Claro) cfg.TemaClaro = T.Atual.Id; else cfg.TemaEscuro = T.Atual.Id; App.TemaDoDia(); }, m),
+            Liga("Doca sempre aberta".Tr(), "A gota não encolhe quando o mouse sai".Tr(), () => cfg.DocaFixa, v => { cfg.DocaFixa = v; App.Remontar(); }, m),
+            Liga("Ícones em preto e branco".Tr(), "A cor aparece no app em uso".Tr(), () => cfg.IconesPB, v => { cfg.IconesPB = v; App.Remontar(); }, m),
+            Liga("Esconder ícones da área de trabalho".Tr(), "Nada é apagado: voltam ao desligar".Tr(), () => cfg.EsconderIcones, v => { cfg.EsconderIcones = v; App.Remontar(); }, m),
+            Liga("Contorno nas janelas".Tr(), "Mais forte na janela em uso".Tr(), () => cfg.Bordas, v => { cfg.Bordas = v; Sistema.PintarBordas(v ? T.Atual : null); }, m),
+            Liga("Abrir junto com o Windows".Tr(), "", () => Sistema.IniciaComWindows, v => Sistema.IniciaComWindows = v, m),
+            new Peca(U.Txt("Voltar ao Windows original".Tr(), T.TxtM, peso: FontWeights.SemiBold), "Voltar ao Windows original".Tr(), App.Sair) { Height = 58, Margin = m, ToolTip = "Ctrl+Alt+Q faz o mesmo de qualquer lugar".Tr() } }) liga.Children.Add(e);
 
         var campos = Lado(cidade, 1, nota, 2);
-        var acha = U.Txt("Procurar atualização", T.TxtM, peso: FontWeights.SemiBold);
-        var versao = new Peca(U.Coluna(1, acha, U.Txt($"Você está na {Atualizacao.Minha}", T.TxtP, T.TextoSuave)), "Procurar atualização", async () => { acha.Trocar("Procurando"); var r = await Atualizacao.Procurar(true); acha.Trocar(r); if (r.StartsWith("Saiu")) { App.Gota.Recolher(); Atualizacao.Mostrar(); } }) { Height = 58, Margin = m };
+        var acha = U.Txt("Procurar atualização".Tr(), T.TxtM, peso: FontWeights.SemiBold);
+        var versao = new Peca(U.Coluna(1, acha, U.Txt("Você está na {0}".Tr(Atualizacao.Minha), T.TxtP, T.TextoSuave)), "Procurar atualização".Tr(), async () => { acha.Trocar("Procurando".Tr()); var r = await Atualizacao.Procurar(true); acha.Trocar(r); if (r.StartsWith("Saiu a ".Tr())) { App.Gota.Recolher(); Atualizacao.Mostrar(); } }) { Height = 58, Margin = m };
         liga.Children.Add(versao);
-        partes.AddRange([pendente, Titulo("Situação do PC"), situacao, Titulo("Matéria"), temas, Titulo("Desenho da tinta"), tracos, nascer, Titulo("Temperamento da tinta"), genios, Titulo("Forma da barra"), formas, Titulo("Letra da hora"), letras, Titulo("Escrito na água"), escritos, campos, Titulo("Ao minimizar uma janela"), efeitos, Titulo("Comportamento"), liga]);
+        partes.AddRange([pendente, Titulo("Situação do PC".Tr()), situacao, Titulo("Matéria".Tr()), temas, Titulo("Desenho da tinta".Tr()), tracos, nascer, Titulo("Temperamento da tinta".Tr()), genios, Titulo("Forma da barra".Tr()), formas, Titulo("Letra da hora".Tr()), letras, Titulo("Escrito na água".Tr()), escritos, campos, Titulo("Ao minimizar uma janela".Tr()), efeitos, Titulo("Comportamento".Tr()), liga]);
         var p = new StackPanel { Margin = new(0, 0, 4, 8) }; foreach (var e in partes) p.Children.Add(e);
-        Child = new Rolo { Content = p }; Cada(2, () => { situacao.Ler(); Pendente(); }); // a resposta do GitHub pode chegar com a tela aberta
+
+        // Trocar o idioma remonta a barra inteira, e a aba tem de continuar aberta.
+        var linguas = Opcoes([("auto", "Igual ao Windows".Tr(), null), ("pt", "Português", null), ("en", "English", null)], () => cfg.Idioma, v => { cfg.Idioma = v; Escrita.Reler(); App.Remontar(); }, "Idioma: ".Tr(), 58);
+        var nota2 = U.Txt("Os nomes dos apps e os menus deles continuam no idioma do Windows ou de cada app.".Tr(), T.TxtP, T.TextoSuave); nota2.TextWrapping = TextWrapping.Wrap; nota2.Margin = new(10, 12, 10, 0);
+        var geral = new Rolo { Content = p }; var idioma = new StackPanel { Margin = new(0, 0, 4, 0), Children = { Titulo("Idioma do Nanquim".Tr()), linguas, nota2 } };
+        var faixa = new StackPanel { Orientation = Orientation.Horizontal, Height = 36, Margin = new(0, 0, 0, T.Vao) }; Peca aGeral = null, aIdioma = null;
+        void Aba(bool lingua)
+        {
+            naLingua = lingua; geral.Visibility = lingua ? Visibility.Collapsed : Visibility.Visible; idioma.Visibility = lingua ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var (b, on, nome) in new[] { (aGeral, !lingua, "Geral".Tr()), (aIdioma, lingua, "Idioma".Tr()) }) { b.Cores(on ? T.PecaAtiva : T.PecaFundo, on ? T.PecaAtiva : T.PecaHover); AutomationProperties.SetName(b, nome + (on ? ", em uso".Tr() : "")); }
+        }
+        Peca Botao(string ico, string nome, bool lingua) => new(U.Linha(8, U.Ico(ico, 14), U.Txt(nome, 13, peso: FontWeights.SemiBold)), nome, () => Aba(lingua)) { Height = 36, Padding = new(14, 0, 14, 0), Margin = new(0, 0, T.Vao, 0) };
+        faixa.Children.Add(aGeral = Botao("\uE713", "Geral".Tr(), false)); faixa.Children.Add(aIdioma = Botao("\uE774", "Idioma".Tr(), true)); Aba(naLingua);
+        var tudo = new DockPanel(); DockPanel.SetDock(faixa, Dock.Top); tudo.Children.Add(faixa); tudo.Children.Add(new Grid { Children = { geral, idioma } });
+        Child = tudo; Cada(2, () => { situacao.Ler(); Pendente(); }); // a resposta do GitHub pode chegar com a tela aberta
     }
 
     void Pendente()
     {
         var v = Atualizacao.Disponivel; pendente.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible;
-        if (v != null) { qual.Text = $"Instalar o Nanquim {v.Numero}"; AutomationProperties.SetName(pendente, qual.Text); }
+        if (v != null) { qual.Text = "Instalar o Nanquim {0}".Tr(v.Numero); AutomationProperties.SetName(pendente, qual.Text); }
     }
 
     public override void AoAbrir()
@@ -97,13 +111,13 @@ class Ajustes : Pagina
 
     static System.Windows.Controls.Primitives.UniformGrid Opcoes(IEnumerable<(string id, string nome, UIElement amostra)> ops, Func<string> ler, Action<string> por, string prefixo, double alto)
     {
-        var g = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0) }; var todas = new List<(string id, Peca p)>();
-        void Marcar() { foreach (var (id, p) in todas) { bool on = ler() == id; p.Cores(on ? T.PecaAtiva : T.Atual.Hover, T.PecaAtiva); AutomationProperties.SetName(p, prefixo + id + (on ? ", em uso" : "")); } }
+        var g = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0) }; var todas = new List<(string id, string nome, Peca p)>();
+        void Marcar() { foreach (var (id, nome, p) in todas) { bool on = ler() == id; p.Cores(on ? T.PecaAtiva : T.Atual.Hover, T.PecaAtiva); AutomationProperties.SetName(p, prefixo + nome + (on ? ", em uso".Tr() : "")); } }
         foreach (var (id, nome, am) in ops)
         {
             var t = U.Txt(nome, am == null ? T.TxtM : T.TxtP, am == null ? T.Texto : T.TextoSuave, am == null ? FontWeights.SemiBold : null); t.HorizontalAlignment = HorizontalAlignment.Center;
             var p = new Peca(am == null ? t : U.Coluna(6, am, t), prefixo + nome, () => { por(id); Config.Salvar(); Marcar(); }) { Height = alto, Margin = new(0, 0, T.Vao, 0) };
-            todas.Add((id, p)); g.Children.Add(p);
+            todas.Add((id, nome, p)); g.Children.Add(p);
         }
         Marcar(); return g;
     }
@@ -148,7 +162,7 @@ class Ajustes : Pagina
             bool on = ler(); trilho.Background = cTrilho;
             cTrilho.BeginAnimation(SolidColorBrush.ColorProperty, new System.Windows.Media.Animation.ColorAnimation(T.Cor(on ? T.Atual.Destaque : T.Atual.Trilho), T.Medio)); cBola.BeginAnimation(SolidColorBrush.ColorProperty, new System.Windows.Media.Animation.ColorAnimation(T.Cor(on ? T.Atual.SobreDestaque : T.Atual.TextoSuave), T.Medio));
             if (bola.IsLoaded) est.Anima(ScaleTransform.ScaleXProperty, 1, T.Longo, U.Mola, 1.9);
-            tr.Anima(TranslateTransform.XProperty, on ? 20 : 0, T.Medio, U.Mola); if (p != null) AutomationProperties.SetName(p, nome + (on ? ", ligado" : ", desligado"));
+            tr.Anima(TranslateTransform.XProperty, on ? 20 : 0, T.Medio, U.Mola); if (p != null) AutomationProperties.SetName(p, nome + (on ? ", ligado".Tr() : ", desligado".Tr()));
         }
         p = new Peca(d, nome, () => { por(!ler()); Config.Salvar(); Ver(); }) { HorizontalContentAlignment = HorizontalAlignment.Stretch, Height = sub == "" ? 46 : 58, Padding = new(12, 0, 12, 0), Margin = margem };
         Ver();

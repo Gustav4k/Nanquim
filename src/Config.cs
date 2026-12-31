@@ -7,6 +7,7 @@ record AppRef(string Nome, string Id, string Exe);
 
 class Config
 {
+    public string Idioma { get; set; } = "auto"; // auto (o do Windows) | pt | en
     public string Tema { get; set; } = "noite";
     public string Letra { get; set; } = "bloco"; // bloco | linha | pontos | livro
     public List<string> Escritos { get; set; } = ["hora", "data", "tempo", "mes", "musica", "nota"];

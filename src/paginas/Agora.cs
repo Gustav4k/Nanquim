@@ -17,7 +17,7 @@ class Calendario : Border
         for (int i = 0; i < 7; i++) { dias.ColumnDefinitions.Add(new()); dias.RowDefinitions.Add(new()); }
         Peca B(string g, string n, int d) => new(U.Ico(g, 12), n, () => { int de = desvio; desvio = d == 0 ? 0 : desvio + d; Encher(); if (de != desvio) Virar(desvio > de ? 1 : -1); }) { Width = 40, Height = 44 };
         var topo = new DockPanel { Height = 44, Margin = new(0, 0, 0, T.Vao) };
-        var pr = B("\uE76C", "Próximo mês", 1); var an = B("\uE76B", "Mês anterior", -1); var hoje = B("\uE787", "Mês atual", 0);
+        var pr = B("\uE76C", "Próximo mês".Tr(), 1); var an = B("\uE76B", "Mês anterior".Tr(), -1); var hoje = B("\uE787", "Mês atual".Tr(), 0);
         foreach (var b in new[] { pr, an, hoje }) { DockPanel.SetDock(b, Dock.Right); topo.Children.Add(b); }
         mes.Foreground = T.Texto; mes.Margin = new(12, 0, 0, 0); topo.Children.Add(mes);
         var tudo = new DockPanel(); DockPanel.SetDock(topo, Dock.Top); tudo.Children.Add(topo); tudo.Children.Add(dias);
@@ -40,11 +40,11 @@ class Calendario : Border
     {
         dia = DateTime.Today;
         var m = new DateTime(dia.Year, dia.Month, 1).AddMonths(desvio);
-        var nome = m.ToString("MMMM yyyy"); mes.Trocar(char.ToUpper(nome[0]) + nome[1..]);
+        var nome = m.ToString("MMMM yyyy", Lingua.Cultura); mes.Trocar(char.ToUpper(nome[0]) + nome[1..]);
         dias.Children.Clear();
         for (int i = 0; i < 7; i++)
         {
-            var t = U.Txt("DSTQQSS"[i].ToString(), T.TxtP, T.TextoSuave); t.HorizontalAlignment = HorizontalAlignment.Center;
+            var t = U.Txt("DSTQQSS".Tr()[i].ToString(), T.TxtP, T.TextoSuave); t.HorizontalAlignment = HorizontalAlignment.Center;
             dias.Children.Add(new Border { Background = Brushes.Transparent, Margin = new(0, 0, i == 6 ? 2 : 0, 2), Child = t }.Em(i, 0));
         }
         var ini = m.AddDays(-(int)m.DayOfWeek);
@@ -70,11 +70,11 @@ class Musica : Border
     {
         var capa = new Border { Width = 72, CornerRadius = new(T.RaioPeca), Background = T.Trilho }; var vazio = T.Trilho;
         var disco = U.Ico("\uE8D6", 30, T.TextoSuave); capa.Child = disco;
-        var tit = new Letreiro(T.TxtG, FontWeights.SemiBold) { Texto = "Nada tocando" }; var ondas = new Ondas(); var art = U.Txt("Dê play em qualquer app", T.TxtP + 1, T.TextoSuave);
+        var tit = new Letreiro(T.TxtG, FontWeights.SemiBold) { Texto = "Nada tocando".Tr() }; var ondas = new Ondas(); var art = U.Txt("Dê play em qualquer app".Tr(), T.TxtP + 1, T.TextoSuave);
         var toca = U.Ico("\uE768", 18);
         Peca B(TextBlock i, string n, Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> f) =>
             new(i, n, async () => { if (ger?.GetCurrentSession() is { } s) { await f(s); await Ler(); } }) { Width = 44, Height = 44 };
-        var bot = U.Linha(T.Vao, B(U.Ico("\uE892", 14), "Anterior", s => s.TrySkipPreviousAsync()), B(toca, "Tocar ou pausar", s => s.TryTogglePlayPauseAsync()), B(U.Ico("\uE893", 14), "Próxima", s => s.TrySkipNextAsync()));
+        var bot = U.Linha(T.Vao, B(U.Ico("\uE892", 14), "Anterior".Tr(), s => s.TrySkipPreviousAsync()), B(toca, "Tocar ou pausar".Tr(), s => s.TryTogglePlayPauseAsync()), B(U.Ico("\uE893", 14), "Próxima".Tr(), s => s.TrySkipNextAsync()));
         var txt = U.Coluna(3, tit, U.Linha(8, ondas, art)); txt.VerticalAlignment = VerticalAlignment.Center; txt.Margin = new(12, 0, 8, 0);
         var meio = new Border { Child = txt }; meio.Margin = new(T.Vao, 0, T.Vao, 0);
         var d = new DockPanel(); DockPanel.SetDock(capa, Dock.Left); DockPanel.SetDock(bot, Dock.Right);
@@ -93,7 +93,7 @@ class Musica : Border
                 var nova = p == null ? "" : p.Title + "|" + p.Artist + "|" + (p.Thumbnail != null);
                 if (nova == faixa) return;
                 faixa = nova;
-                tit.Texto = p == null ? "Nada tocando" : p.Title; art.Trocar(p == null ? "Dê play em qualquer app" : p.Artist);
+                tit.Texto = p == null ? "Nada tocando".Tr() : p.Title; art.Trocar(p == null ? "Dê play em qualquer app".Tr() : p.Artist);
                 BitmapImage b = null;
                 if (p?.Thumbnail != null)
                 {

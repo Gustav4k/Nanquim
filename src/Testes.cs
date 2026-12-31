@@ -53,13 +53,14 @@ static class Retratos
             Depois(1.6, () => { Registro.Nota($"{tema}: abrir a doca {pior} ms"); pior = 0; g.Destacar(3);
             Depois(1.0, () => { Foto("2-doca"); Registro.Nota($"{tema}: doca chega a {topo:0.0} de {T.BarraReserva}, {(topo > 40 && topo <= T.BarraReserva ? "ok" : "FALHA, cobre a janela")}"); Registro.Nota($"{tema}: arrastar {g.ProvaDeArrasto(() => { g.UpdateLayout(); Foto("2b-arrastando"); })}"); g.Destacar(-1); g.Abrir("apps");
             Depois(.12, () => { Foto("3a-crescendo");
-            Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<Peca>().First(p => System.Windows.Automation.AutomationProperties.GetName(p).StartsWith("Jogos,")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Depois(1.2, () => { Foto("3b-jogos"); Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
+            Depois(1.8, () => { Registro.Nota($"{tema}: abrir apps {pior} ms"); Foto("3-apps"); Rolagem("apps"); pior = 0; Depois(1, () => { Dentro(g).OfType<Peca>().First(p => System.Windows.Automation.AutomationProperties.GetName(p).StartsWith("Jogos".Tr() + ",")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Depois(1.2, () => { Foto("3b-jogos"); Dentro(g).OfType<System.Windows.Controls.TextBox>().First().Text = "co"; g.Abrir("agora");
             Depois(2.0, () => { Registro.Nota($"{tema}: abrir agora {pior} ms"); Foto("4-agora"); Rolagem("agora"); pior = 0; Depois(1, () => { Atualizacao.Fingir(); g.Abrir("ajustes");
             Depois(3.0, () => { Foto("5-ajustes");
                 Rolagem("ajustes");
                 Registro.Nota($"{tema}: abrir ajustes {pior} ms"); Sobre(true);
-            Depois(1.2, () => { Foto("5b-ajustes"); Sobre(false); g.Recolher();
-            Depois(1.5, () => { Registro.Nota($"{tema}: roteiro completo, memória {Process.GetCurrentProcess().PrivateMemorySize64 >> 20} MB"); app.Shutdown(); }); }); }); }); }); }); }); }); }); }); }); }); });
+            Depois(1.2, () => { Foto("5b-ajustes"); Sobre(false); Dentro(g).OfType<Peca>().First(p => System.Windows.Automation.AutomationProperties.GetName(p) == "Idioma".Tr()).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Depois(1.0, () => { Foto("5c-idioma"); g.Recolher();
+            Depois(1.5, () => { Registro.Nota($"{tema}: roteiro completo, memória {Process.GetCurrentProcess().PrivateMemorySize64 >> 20} MB"); app.Shutdown(); }); }); }); }); }); }); }); }); }); }); }); }); }); });
         }
         bool foi = false; app.Startup += (_, _) => Catalogo.Atualizar(() => { if (!foi) { foi = true; Fotos(); } });
         app.Run(); return 0;
@@ -204,7 +205,7 @@ static class Autoteste
     public static int Rodar()
     {
         AttachConsole(-1);
-        int falhas = 0;
+        int falhas = 0; Config.Atual.Idioma = "pt";
         void Ok(bool b, string s) { Console.WriteLine((b ? "ok    " : "FALHA ") + s); if (!b) falhas++; }
         foreach (var t in Tema.Todos)
         {
@@ -257,6 +258,10 @@ static class Autoteste
         var ver = Versao.Ler(Pub);
         Ok(ver is { Bytes: 5, Sha: "AB" } && ver.Numero > Atualizacao.Minha && ver.Novo is ["solto"] && ver.Consertos is ["um bug"], "atualização: lê versão, novidades e correções");
         Ok(Versao.Ler(Pub.Replace("sha256:AB", "")) == null && Versao.Ler(Pub.Replace("/Gustav4k/", "/outro/")) == null, "atualização: recusa instalador sem impressão digital ou de outro lugar");
+        Config.Atual.Idioma = "en"; const string Duas = "## Novidades\n- um\n## Correções\n- dois\n## New\n+ one\n## Fixes\n+ two";
+        Ok(Avisos.Faz(q.AddMinutes(-12), q) == "12 min ago" && new DateTime(2026, 12, 30).ToString("dddd, d 'de' MMMM".Tr(), Lingua.Cultura) == "Wednesday, December 30" && Clima.Nome(0) == "Clear sky", "inglês: textos e datas");
+        Ok(Versao.Notas(Duas) is { novo: ["one"], consertos: ["two"] } && Versao.Notas("- só em português").novo.Count == 1, "inglês: notas da versão, ou as em português quando não houver");
+        Config.Atual.Idioma = "pt"; Ok(Versao.Notas(Duas) is { novo: ["um"], consertos: ["dois"] }, "português: notas em inglês ficam de fora");
         Console.WriteLine(falhas == 0 ? "tudo certo" : falhas + " falha(s)");
         return falhas;
     }

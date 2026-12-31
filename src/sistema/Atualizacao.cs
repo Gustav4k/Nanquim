@@ -30,14 +30,16 @@ record Versao(Version Numero, List<string> Novo, List<string> Consertos, string 
         return null;
     }
 
-    /// <summary>Itens com traço, separados pelo título em que estão. Item sem título conta como novidade.</summary>
+    /// <summary>Itens com traço, separados pelo título em que estão. Item sem título conta como novidade.
+    /// Os itens em inglês vêm com + no lugar do traço: as versões até a 2.4.2 os ignoram.</summary>
     public static (List<string> novo, List<string> consertos) Notas(string texto)
     {
+        bool ingles = Lingua.Ingles && Regex.IsMatch(texto, @"^\s*\+ ", RegexOptions.Multiline);
         var novo = new List<string>(); var consertos = new List<string>(); var onde = novo;
         foreach (var l in texto.Split('\n').Select(x => x.Trim()))
         {
-            if (l.StartsWith('#')) onde = Regex.IsMatch(l, "corre[çc]|consert|corrigid|bug|resolvid", RegexOptions.IgnoreCase) ? consertos : novo;
-            else if (l.Length > 2 && l[0] is '-' or '*' && l[1] == ' ') onde.Add(Regex.Replace(Regex.Replace(l[2..].Trim(), @"\[([^\]]+)\]\([^)]*\)", "$1"), @"\*\*|`", ""));
+            if (l.StartsWith('#')) onde = Regex.IsMatch(l, "corre[çc]|consert|corrigid|bug|resolvid|fix", RegexOptions.IgnoreCase) ? consertos : novo;
+            else if (l.Length > 2 && (ingles ? l[0] == '+' : l[0] is '-' or '*') && l[1] == ' ') onde.Add(Regex.Replace(Regex.Replace(l[2..].Trim(), @"\[([^\]]+)\]\([^)]*\)", "$1"), @"\*\*|`", ""));
         }
         return (novo, consertos);
     }
@@ -61,7 +63,7 @@ static class Atualizacao
     /// <summary>Devolve o que dizer à pessoa quando foi ela que pediu.</summary>
     public static async Task<string> Procurar(bool pedido = false)
     {
-        if (vendo) return "Procurando";
+        if (vendo) return "Procurando".Tr();
         vendo = true; proxima = DateTime.Now.AddMinutes(30);
         try
         {
@@ -71,12 +73,12 @@ static class Atualizacao
             {
                 // O instalador da última vez não serve mais. Se ainda estiver terminando, sai na próxima consulta.
                 App.Tentar("limpar instaladores", () => { foreach (var a in Directory.GetFiles(Config.Pasta, "Nanquim-Setup*")) File.Delete(a); });
-                return "Você já tem a mais nova";
+                return "Você já tem a mais nova".Tr();
             }
             Disponivel = v;
             // Deixou para depois: volta amanhã, ou antes se sair outra mais nova.
             if (!pedido && Config.Atual.AdiadaVersao == v.Numero.ToString() && DateTime.Now < Config.Atual.AdiadaAte) return "";
-            pronta = v; Mostrar(); return "Saiu a " + v.Numero;
+            pronta = v; Mostrar(); return "Saiu a ".Tr() + v.Numero;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         { proxima = DateTime.Now.AddMinutes(5); Registro.Nota("atualização: " + e.Message); return "Sem resposta do GitHub"; }
@@ -120,9 +122,9 @@ class AvisoVersao : Balao
     readonly TextBlock estado; readonly Border cheio; readonly Peca instalar, depois;
     public AvisoVersao(Versao v)
     {
-        Title = "Atualização do Nanquim"; AutomationProperties.SetName(this, "Saiu o Nanquim " + v.Numero);
+        Title = "Atualização do Nanquim".Tr(); AutomationProperties.SetName(this, "Saiu o Nanquim ".Tr() + v.Numero);
         var marca = new Marca(30, T.Texto);
-        var topo = U.Linha(16, marca, U.Coluna(1, U.Txt("Nanquim " + v.Numero, 24, peso: FontWeights.SemiBold, grande: true), U.Txt($"Saiu uma versão nova. Você está na {Atualizacao.Minha}.", 13, T.TextoSuave)));
+        var topo = U.Linha(16, marca, U.Coluna(1, U.Txt("Nanquim " + v.Numero, 24, peso: FontWeights.SemiBold, grande: true), U.Txt("Saiu uma versão nova. Você está na {0}.".Tr(Atualizacao.Minha), 13, T.TextoSuave)));
         var notas = new StackPanel { Margin = new(0, 0, 8, 0) }; var partes = new List<UIElement> { topo };
         void Parte(string titulo, List<string> l)
         {
@@ -135,27 +137,27 @@ class AvisoVersao : Balao
                 var d = new DockPanel { Margin = new(0, 6, 0, 0), Children = { ponto, x } }; notas.Children.Add(d); partes.Add(d);
             }
         }
-        Parte("O que há de novo", v.Novo); Parte("O que foi corrigido", v.Consertos);
-        if (notas.Children.Count == 0) Parte("O que há de novo", ["Melhorias gerais"]);
+        Parte("O que há de novo".Tr(), v.Novo); Parte("O que foi corrigido".Tr(), v.Consertos);
+        if (notas.Children.Count == 0) Parte("O que há de novo".Tr(), ["Melhorias gerais".Tr()]);
 
-        estado = U.Txt("O Nanquim fecha, se atualiza e abre de novo sozinho.", 13, T.TextoSuave); estado.TextWrapping = TextWrapping.Wrap; estado.Margin = new(0, 18, 0, 10);
+        estado = U.Txt("O Nanquim fecha, se atualiza e abre de novo sozinho.".Tr(), 13, T.TextoSuave); estado.TextWrapping = TextWrapping.Wrap; estado.Margin = new(0, 18, 0, 10);
         cheio = new Border { Height = 4, CornerRadius = new(2), Background = T.Destaque, HorizontalAlignment = HorizontalAlignment.Stretch, RenderTransformOrigin = new(0, .5), RenderTransform = new ScaleTransform(0, 1) };
         var trilho = new Border { Height = 4, CornerRadius = new(2), Background = T.Trilho, Child = cheio, Margin = new(0, 0, 0, 12), Visibility = Visibility.Collapsed };
-        var rotulo = Rotulo("Instalar agora"); rotulo.Foreground = T.Tinta(T.Atual.SobreDestaque);
-        depois = new Peca(Rotulo("Deixar para depois"), "Deixar para depois", () => { Atualizacao.Adiar(v); Sumir(); }, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0), ToolTip = "Lembro de novo amanhã. Enquanto isso, ela espera no topo dos Ajustes." };
-        instalar = new Peca(rotulo, "Instalar agora", null, T.Atual.Destaque, T.Atual.Destaque) { Height = 48 };
+        var rotulo = Rotulo("Instalar agora".Tr()); rotulo.Foreground = T.Tinta(T.Atual.SobreDestaque);
+        depois = new Peca(Rotulo("Deixar para depois".Tr()), "Deixar para depois".Tr(), () => { Atualizacao.Adiar(v); Sumir(); }, T.PecaHover, T.PecaAtiva) { Height = 48, Margin = new(0, 0, T.Vao, 0), ToolTip = "Lembro de novo amanhã. Enquanto isso, ela espera no topo dos Ajustes.".Tr() };
+        instalar = new Peca(rotulo, "Instalar agora".Tr(), null, T.Atual.Destaque, T.Atual.Destaque) { Height = 48 };
         instalar.Click += async (_, _) =>
         {
             instalar.IsEnabled = depois.IsEnabled = false; instalar.Opacity = depois.Opacity = .5; trilho.Visibility = Visibility.Visible; int antes = -1;
             try
             {
-                await Atualizacao.Instalar(v, f => { int p = (int)(f * 100); if (p == antes) return; antes = p; estado.Text = $"Baixando, {p}%"; ((ScaleTransform)cheio.RenderTransform).Anima(ScaleTransform.ScaleXProperty, Math.Min(1, f), T.Curto); });
-                estado.Text = "Instalando. A barra do Windows aparece por alguns segundos até o Nanquim voltar.";
+                await Atualizacao.Instalar(v, f => { int p = (int)(f * 100); if (p == antes) return; antes = p; estado.Text = "Baixando, {0}%".Tr(p); ((ScaleTransform)cheio.RenderTransform).Anima(ScaleTransform.ScaleXProperty, Math.Min(1, f), T.Curto); });
+                estado.Text = "Instalando. A barra do Windows aparece por alguns segundos até o Nanquim voltar.".Tr();
             }
             catch (Exception e)
             {
                 Registro.Erro("atualizar", e); trilho.Visibility = Visibility.Collapsed; instalar.IsEnabled = depois.IsEnabled = true; instalar.Opacity = depois.Opacity = 1;
-                estado.Text = e is InvalidDataException ? "O arquivo chegou com defeito e foi descartado. Tente de novo." : "Não consegui baixar. Veja a internet e tente de novo."; rotulo.Text = "Tentar de novo";
+                estado.Text = e is InvalidDataException ? "O arquivo chegou com defeito e foi descartado. Tente de novo.".Tr() : "Não consegui baixar. Veja a internet e tente de novo.".Tr(); rotulo.Text = "Tentar de novo".Tr();
             }
         };
         var botoes = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Children = { depois, instalar } };

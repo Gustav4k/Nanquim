@@ -10,12 +10,20 @@ SetCompressor lzma
 !define MUI_ICON "nanquim.ico"
 !define MUI_UNICON "nanquim.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Nanquim.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Abrir o Nanquim agora"
+!define MUI_FINISHPAGE_RUN_TEXT "$(ABRIR)"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+; O primeiro idioma vale para quem não tem o Windows em nenhum dos dois.
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "PortugueseBR"
+LangString ABRIR ${LANG_ENGLISH} "Open Nanquim now"
+LangString ABRIR ${LANG_PORTUGUESEBR} "Abrir o Nanquim agora"
+LangString ABERTO ${LANG_ENGLISH} "Nanquim is still open. Close it and try again. Nothing was changed."
+LangString ABERTO ${LANG_PORTUGUESEBR} "O Nanquim ainda está aberto. Feche-o e tente de novo. Nada foi alterado."
+LangString APAGAR ${LANG_ENGLISH} "Also delete your Nanquim settings, notes and pinned apps?"
+LangString APAGAR ${LANG_PORTUGUESEBR} "Apagar também os seus ajustes, notas e apps fixados do Nanquim?"
 !define CHAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Nanquim"
 
 !macro FECHAR
@@ -33,7 +41,7 @@ SetCompressor lzma
       ${EndIf}
       IntOp $2 $2 + 1
       ${If} $2 > 80
-        MessageBox MB_ICONEXCLAMATION "O Nanquim ainda está aberto. Feche-o e tente de novo. Nada foi alterado." /SD IDOK
+        MessageBox MB_ICONEXCLAMATION "$(ABERTO)" /SD IDOK
         Quit
       ${EndIf}
     ${Loop}
@@ -66,7 +74,7 @@ Section Uninstall
   Delete "$SMSTARTUP\Nanquim.lnk"
   Delete "$LOCALAPPDATA\NanquimDados\papel-*.png"
   Delete "$LOCALAPPDATA\NanquimDados\Nanquim-Setup*"
-  MessageBox MB_YESNO|MB_ICONQUESTION "Apagar também os seus ajustes, notas e apps fixados do Nanquim?" /SD IDNO IDNO manter
+  MessageBox MB_YESNO|MB_ICONQUESTION "$(APAGAR)" /SD IDNO IDNO manter
     Delete "$LOCALAPPDATA\NanquimDados\config.json*"
     Delete "$LOCALAPPDATA\NanquimDados\nanquim.log"
     ; A cópia do papel original fica se ainda for ela que está na tela.

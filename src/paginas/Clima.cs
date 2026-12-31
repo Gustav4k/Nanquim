@@ -23,15 +23,16 @@ static class Clima
         buscando = true;
         try
         {
+            // A busca fica em português nos dois idiomas: assim acha tanto Londres quanto London. Em inglês vale o nome que a pessoa escreveu.
             using var g = JsonDocument.Parse(await http.GetStringAsync($"https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name={Uri.EscapeDataString(c)}"));
-            if (!g.RootElement.TryGetProperty("results", out var rs)) { Erro = $"Não achei a cidade “{c}”"; Agora = null; cidade = c; quando = DateTime.Now; return; }
+            if (!g.RootElement.TryGetProperty("results", out var rs)) { Erro = "Não achei a cidade “{0}”".Tr(c); Agora = null; cidade = c; quando = DateTime.Now; return; }
             var r = rs[0];
             string N(string p) => r.GetProperty(p).GetDouble().ToString(CultureInfo.InvariantCulture);
             using var d = JsonDocument.Parse(await http.GetStringAsync($"https://api.open-meteo.com/v1/forecast?latitude={N("latitude")}&longitude={N("longitude")}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5"));
             var a = d.RootElement.GetProperty("current"); var dd = d.RootElement.GetProperty("daily");
             var dias = Enumerable.Range(0, dd.GetProperty("time").GetArrayLength()).Select(i => new Dia(DateTime.Parse(dd.GetProperty("time")[i].GetString(), CultureInfo.InvariantCulture),
                 dd.GetProperty("weather_code")[i].GetInt32(), dd.GetProperty("temperature_2m_min")[i].GetDouble(), dd.GetProperty("temperature_2m_max")[i].GetDouble())).ToList();
-            Agora = new(r.GetProperty("name").GetString(), a.GetProperty("temperature_2m").GetDouble(), a.GetProperty("weather_code").GetInt32(), a.GetProperty("is_day").GetInt32() == 1, dias);
+            Agora = new(Lingua.Ingles ? c : r.GetProperty("name").GetString(), a.GetProperty("temperature_2m").GetDouble(), a.GetProperty("weather_code").GetInt32(), a.GetProperty("is_day").GetInt32() == 1, dias);
             Erro = null; cidade = c; quando = DateTime.Now;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
@@ -41,8 +42,8 @@ static class Clima
 
     public static string Nome(int c) => c switch
     {
-        0 => "Céu limpo", 1 => "Quase limpo", 2 => "Parcialmente nublado", 3 => "Nublado", 45 or 48 => "Neblina", >= 51 and <= 57 => "Garoa",
-        61 or 80 => "Chuva fraca", 63 or 81 => "Chuva", 65 or 82 => "Chuva forte", 66 or 67 => "Chuva gelada", (>= 71 and <= 77) or 85 or 86 => "Neve", >= 95 => "Trovoada", _ => "Tempo variável"
+        0 => "Céu limpo".Tr(), 1 => "Quase limpo".Tr(), 2 => "Parcialmente nublado".Tr(), 3 => "Nublado".Tr(), 45 or 48 => "Neblina".Tr(), >= 51 and <= 57 => "Garoa".Tr(),
+        61 or 80 => "Chuva fraca".Tr(), 63 or 81 => "Chuva".Tr(), 65 or 82 => "Chuva forte".Tr(), 66 or 67 => "Chuva gelada".Tr(), (>= 71 and <= 77) or 85 or 86 => "Neve".Tr(), >= 95 => "Trovoada".Tr(), _ => "Tempo variável".Tr()
     };
 }
 

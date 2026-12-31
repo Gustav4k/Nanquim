@@ -5,6 +5,8 @@
 [![Downloads](https://img.shields.io/github/downloads/Gustav4k/Nanquim/total?label=downloads&color=black)](https://github.com/Gustav4k/Nanquim/releases)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-black)](LICENSE)
 
+*Nanquim is a black and white look for Windows 11: a living ink desktop and a glass drop instead of the taskbar. The app speaks English and Portuguese (Settings > Language). [Download](https://github.com/Gustav4k/Nanquim/releases/latest).*
+
 Um visual novo para o Windows 11, em preto e branco. A área de trabalho vira tinta viva, que reage ao mouse, às janelas e ao som. A barra de tarefas vira uma gota de vidro.
 
 ![A tinta reagindo ao mouse](imagens/tinta.gif)
@@ -25,6 +27,7 @@ O instalador não tem assinatura digital, então o Windows pode mostrar um aviso
 - **Lista de apps:** separada em Jogos, Windows e criação, e Utilidades, com os jogos que não aparecem no menu Iniciar.
 - **Quatro temas:** Noite, Papel, Fumaça e Mercúrio, que podem acompanhar o dia.
 - **Personalização:** quatro desenhos de tinta, uma palavra que vira desenho, temperamento da água, mouse que pinta e forma da barra.
+- **Idioma:** português, inglês ou o mesmo do seu Windows.
 
 ## O que o Nanquim altera no seu Windows
 

@@ -13,26 +13,26 @@ class Avisos : DockPanel
     const int Maximo = 40; // shortcut: as mais antigas ficam só na central do Windows, paginar se alguém sentir falta
     record Aviso(uint Id, AppRef App, string Titulo, string Texto, DateTime Quando);
 
-    readonly StackPanel lista = new(); readonly TextBlock conta = U.Txt("Notificações", T.TxtG, peso: FontWeights.SemiBold), vazio = U.Txt("Nada novo por aqui", T.TxtM, T.TextoSuave);
+    readonly StackPanel lista = new(); readonly TextBlock conta = U.Txt("Notificações".Tr(), T.TxtG, peso: FontWeights.SemiBold), vazio = U.Txt("Nada novo por aqui".Tr(), T.TxtM, T.TextoSuave);
     readonly Dictionary<uint, Border> linhas = []; readonly Peca limpar; bool lendo;
 
     public Avisos()
     {
         conta.Margin = new(12, 0, 0, 0);
         // Limpar não tem volta: pede um segundo clique, como o Desligar do lançador.
-        var tl = U.Txt("Limpar tudo", 13); bool certo = false;
-        limpar = new Peca(tl, "Limpar todas as notificações", () =>
+        var tl = U.Txt("Limpar tudo".Tr(), 13); bool certo = false;
+        limpar = new Peca(tl, "Limpar todas as notificações".Tr(), () =>
         {
-            if (!certo) { certo = true; tl.Trocar("Confirmar"); limpar.Cores(T.PecaAtiva, T.PecaAtiva); return; }
+            if (!certo) { certo = true; tl.Trocar("Confirmar".Tr()); limpar.Cores(T.PecaAtiva, T.PecaAtiva); return; }
             UserNotificationListener.Current.ClearNotifications(); Ler();
         }) { Height = 40, Padding = new(14, 0, 14, 0), Visibility = Visibility.Collapsed };
-        limpar.MouseLeave += (_, _) => { certo = false; tl.Trocar("Limpar tudo"); limpar.Cores(T.PecaFundo, T.PecaHover); };
+        limpar.MouseLeave += (_, _) => { certo = false; tl.Trocar("Limpar tudo".Tr()); limpar.Cores(T.PecaFundo, T.PecaHover); };
         var topo = new DockPanel { Height = 44, Margin = new(0, 0, 0, T.Vao) };
         DockPanel.SetDock(limpar, Dock.Right); topo.Children.Add(limpar); topo.Children.Add(conta);
 
         vazio.HorizontalAlignment = HorizontalAlignment.Center; vazio.Margin = new(16, 22, 16, 26); vazio.TextWrapping = TextWrapping.Wrap; vazio.Visibility = Visibility.Collapsed;
         var pe = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new(0, 0, -T.Vao, 0), Children = {
-            Pagina.Pe("\uE713", "Ajustar avisos", () => Pagina.Uri("ms-settings:notifications")), Pagina.Pe("\uE8A7", "Central do Windows", () => { Pagina.Fechar(); W.Teclas(0x5B, 'N'); }) } };
+            Pagina.Pe("\uE713", "Ajustar avisos".Tr(), () => Pagina.Uri("ms-settings:notifications")), Pagina.Pe("\uE8A7", "Central do Windows".Tr(), () => { Pagina.Fechar(); W.Teclas(0x5B, 'N'); }) } };
         var risco = Pagina.Risco(); SetDock(topo, Dock.Top); SetDock(pe, Dock.Bottom); SetDock(risco, Dock.Bottom);
         foreach (var e in new UIElement[] { topo, pe, risco, new Grid { Children = { new Rolo { Content = lista }, vazio } } }) Children.Add(e);
     }
@@ -53,7 +53,7 @@ class Avisos : DockPanel
         try
         {
             var l = UserNotificationListener.Current;
-            if (await l.RequestAccessAsync() != UserNotificationListenerAccessStatus.Allowed) { Mostrar([], "O Windows não deixou o Nanquim ler as notificações. Dá para liberar em Ajustar avisos."); return; }
+            if (await l.RequestAccessAsync() != UserNotificationListenerAccessStatus.Allowed) { Mostrar([], "O Windows não deixou o Nanquim ler as notificações. Dá para liberar em Ajustar avisos.".Tr()); return; }
             var r = System.Diagnostics.Stopwatch.StartNew();
             var avisos = await Task.Run(async () => Colher(await l.GetNotificationsAsync(NotificationKinds.Toast))); // cada campo é uma ida ao Windows: na tela, travaria
             long leu = r.ElapsedMilliseconds; bool nova = linhas.Count == 0; Mostrar(avisos);
@@ -71,14 +71,14 @@ class Avisos : DockPanel
             try
             {
                 var t = n.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric)?.GetTextElements().Select(x => x.Text.Trim()).Where(x => x != "").ToList() ?? [];
-                lidos[n.Id] = new(n.Id, new(n.AppInfo.DisplayInfo.DisplayName, n.AppInfo.AppUserModelId, null), t.FirstOrDefault() ?? "Nova notificação", string.Join("\n", t.Skip(1)), n.CreationTime.LocalDateTime);
+                lidos[n.Id] = new(n.Id, new(n.AppInfo.DisplayInfo.DisplayName, n.AppInfo.AppUserModelId, null), t.FirstOrDefault() ?? "Nova notificação".Tr(), string.Join("\n", t.Skip(1)), n.CreationTime.LocalDateTime);
             }
             catch (Exception e) when (e is System.Runtime.InteropServices.COMException or NullReferenceException) { } // o app dono já foi desinstalado
         return [.. lidos.Values.OrderByDescending(x => x.Quando).Take(Maximo)];
     }
 
     // Só entra e sai o que mudou: a lista não pisca nem perde o lugar da rolagem.
-    void Mostrar(List<Aviso> avisos, string recado = "Nada novo por aqui")
+    void Mostrar(List<Aviso> avisos, string recado = null)
     {
         foreach (var id in linhas.Keys.Except(avisos.Select(a => a.Id)).ToList()) Tirar(id);
         int i = 0; bool primeira = lista.Children.Count == 0;
@@ -92,8 +92,8 @@ class Avisos : DockPanel
             i = lista.Children.IndexOf(b) + 1;
         }
         if (primeira) Mov.Cascata(lista.Children.Cast<UIElement>().Take(8), 35, 18);
-        conta.Trocar(avisos.Count switch { 0 => "Notificações", 1 => "1 notificação", Maximo => $"{Maximo} mais recentes", var n => n + " notificações" });
-        vazio.Text = recado; vazio.Visibility = avisos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        conta.Trocar(avisos.Count switch { 0 => "Notificações".Tr(), 1 => "1 notificação".Tr(), Maximo => "{0} mais recentes".Tr(Maximo), var n => "{0} notificações".Tr(n) });
+        vazio.Text = recado ?? "Nada novo por aqui".Tr(); vazio.Visibility = avisos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         limpar.Visibility = avisos.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -114,7 +114,7 @@ class Avisos : DockPanel
         if (a.Texto != "") { var c = U.Txt(a.Texto, 13, T.TextoSuave); c.TextWrapping = TextWrapping.Wrap; c.MaxHeight = 36; tx.Children.Add(c); }
         var d = new DockPanel(); DockPanel.SetDock(img, Dock.Left); d.Children.Add(img); d.Children.Add(tx);
         var p = new Peca(d, $"{a.App.Nome}: {a.Titulo}", () => Ir(a)) { HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new(12, 10, 12, 10) };
-        var x = new Peca(U.Ico("\uE711", 11), "Dispensar", () => { UserNotificationListener.Current.RemoveNotification(a.Id); Ler(); }) { Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(4), Opacity = 0, ToolTip = "Dispensar" };
+        var x = new Peca(U.Ico("\uE711", 11), "Dispensar".Tr(), () => { UserNotificationListener.Current.RemoveNotification(a.Id); Ler(); }) { Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(4), Opacity = 0, ToolTip = "Dispensar".Tr() };
         var g = new Grid { Children = { p, x }, Margin = new(0, 0, 0, T.Vao) };
         void Ver() => x.Anima(OpacityProperty, g.IsMouseOver || g.IsKeyboardFocusWithin ? 1 : 0, T.Curto);
         g.MouseEnter += (_, _) => Ver(); g.MouseLeave += (_, _) => Ver(); g.IsKeyboardFocusWithinChanged += (_, _) => Ver();
@@ -133,6 +133,6 @@ class Avisos : DockPanel
     public static string Faz(DateTime q, DateTime agora)
     {
         var d = agora - q;
-        return d.TotalMinutes < 1 ? "agora" : d.TotalMinutes < 60 ? $"há {(int)d.TotalMinutes} min" : q.Date == agora.Date ? $"há {(int)d.TotalHours} h" : q.Date == agora.Date.AddDays(-1) ? "ontem" : q.ToString("d MMM").Replace(".", "");
+        return d.TotalMinutes < 1 ? "agora".Tr() : d.TotalMinutes < 60 ? "há {0} min".Tr((int)d.TotalMinutes) : q.Date == agora.Date ? "há {0} h".Tr((int)d.TotalHours) : q.Date == agora.Date.AddDays(-1) ? "ontem".Tr() : q.ToString("d MMM".Tr(), Lingua.Cultura).Replace(".", "");
     }
 }

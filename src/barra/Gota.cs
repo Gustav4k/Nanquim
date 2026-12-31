@@ -46,20 +46,20 @@ class Gota : Window
 
         Peca Botao(string pag, UIElement e, string nome, string dica) { var p = new Peca(e, nome, () => Alternar(pag)) { Height = T.PecaAltura, MinWidth = T.PecaAltura, ToolTip = dica }; botoes.TryAdd(pag, p); return p; }
         var marca = new Marca(16, T.Texto);
-        var ini = Botao("apps", marca, "Abrir apps", App.AtalhoLivre ? "Apps e busca (Alt+Espaço)" : "Apps e busca"); ini.MouseEnter += (_, _) => marca.Ondular();
-        seta = new Peca(U.Ico("\uE70E", 12), "Apps escondidos", () => lista.Alternar()) { Width = 28, Height = T.PecaAltura, ToolTip = "Apps que rodam escondidos, perto do relógio" }; lista = new(seta);
+        var ini = Botao("apps", marca, "Abrir apps".Tr(), App.AtalhoLivre ? "Apps e busca (Alt+Espaço)".Tr() : "Apps e busca".Tr()); ini.MouseEnter += (_, _) => marca.Ondular();
+        seta = new Peca(U.Ico("\uE70E", 12), "Apps escondidos".Tr(), () => lista.Alternar()) { Width = 28, Height = T.PecaAltura, ToolTip = "Apps que rodam escondidos, perto do relógio".Tr() }; lista = new(seta);
         somIco = U.Ico("\uE767", 15); somTxt = U.Txt("", 12, peso: FontWeights.SemiBold); redeIco = U.Ico("\uE701", 15);
         var est = U.Linha(9, redeIco, somIco, somTxt);
         W.GetSystemPowerStatus(out var en);
         if ((en.Bateria & 128) == 0 && en.Pct <= 100) { est.Children.Add(bateria = U.Txt("", 12, peso: FontWeights.SemiBold)); bateria.Margin = new(9, 0, 0, 0); }
         hora = U.Txt("", 14, peso: FontWeights.SemiBold, grande: true); data = U.Txt("", 10, T.TextoSuave); hora.HorizontalAlignment = data.HorizontalAlignment = HorizontalAlignment.Center;
-        var agora = Botao("agora", U.Linha(14, est, U.Coluna(-2, hora, data)), "Agora", "Música, rede, avisos e calendário. Role para mudar o volume."); agora.Padding = new(12, 0, 12, 0);
+        var agora = Botao("agora", U.Linha(14, est, U.Coluna(-2, hora, data)), "Agora".Tr(), "Música, rede, avisos e calendário. Role para mudar o volume.".Tr()); agora.Padding = new(12, 0, 12, 0);
         agora.MouseWheel += (_, e) => { W.Teclas(e.Delta > 0 ? 0xAF : 0xAE); Dispatcher.BeginInvoke(LerEstado, DispatcherPriority.Background); };
         tecIdioma = U.Txt("", 13, peso: FontWeights.SemiBold, grande: true); tecQual = U.Txt("", 10, T.TextoSuave); tecIdioma.HorizontalAlignment = tecQual.HorizontalAlignment = HorizontalAlignment.Center;
-        teclado = ComMenu(U.Coluna(-2, tecIdioma, tecQual), "Teclado", MenuTeclado); teclado.Width = 48; teclado.Visibility = Visibility.Collapsed;
-        var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes", "Ajustes do Nanquim");
-        var energia = ComMenu(U.Ico("\uE7E8", 15), "Energia", () => U.Menu(("Bloquear", () => W.LockWorkStation()), ("Suspender", () => W.SetSuspendState(false, false, false)), ("Reiniciar", () => Sistema.Desligar(true)), ("Desligar", () => Sistema.Desligar(false))));
-        energia.MinWidth = T.PecaAltura; energia.ToolTip = "Desligar, reiniciar, suspender ou bloquear";
+        teclado = ComMenu(U.Coluna(-2, tecIdioma, tecQual), "Teclado".Tr(), MenuTeclado); teclado.Width = 48; teclado.Visibility = Visibility.Collapsed;
+        var ajustes = Botao("ajustes", U.Ico("\uE713", 15), "Ajustes".Tr(), "Ajustes do Nanquim".Tr());
+        var energia = ComMenu(U.Ico("\uE7E8", 15), "Energia".Tr(), () => U.Menu(("Bloquear".Tr(), () => W.LockWorkStation()), ("Suspender".Tr(), () => W.SetSuspendState(false, false, false)), ("Reiniciar".Tr(), () => Sistema.Desligar(true)), ("Desligar".Tr(), () => Sistema.Desligar(false))));
+        energia.MinWidth = T.PecaAltura; energia.ToolTip = "Desligar, reiniciar, suspender ou bloquear".Tr();
         Border Risco() => new() { Width = 1, Height = 18, Background = T.Trilho, VerticalAlignment = VerticalAlignment.Center };
         var cabe = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = Math.Max(300, Width - 510), Child = doca };
         linha = U.Linha(T.Vao, ini, Risco(), cabe, Risco(), teclado, agora, ajustes, energia, seta);
@@ -72,7 +72,7 @@ class Gota : Window
         descanso = U.Linha(10, horaSo, tecSo, bolinhas); descanso.HorizontalAlignment = HorizontalAlignment.Center; descanso.VerticalAlignment = VerticalAlignment.Bottom; descanso.Height = 36; descanso.Margin = new(0, 0, 0, Pe); descanso.IsHitTestVisible = false; bolinhas.VerticalAlignment = VerticalAlignment.Center;
         miolo.Children.Add(descanso);
 
-        raiz.ContextMenu = U.Menu(("Ajustes", () => Abrir("ajustes")), ("Gerenciador de tarefas", () => Process.Start(new ProcessStartInfo("taskmgr") { UseShellExecute = true })), ("Voltar ao Windows original", App.Sair));
+        raiz.ContextMenu = U.Menu(("Ajustes".Tr(), () => Abrir("ajustes")), ("Gerenciador de tarefas".Tr(), () => Process.Start(new ProcessStartInfo("taskmgr") { UseShellExecute = true })), ("Voltar ao Windows original".Tr(), App.Sair));
         espera.Tick += (_, _) => { espera.Stop(); App.Tentar("doca", Atualizar); };
         abrirPrevia.Tick += (_, _) => { abrirPrevia.Stop(); if (sobre?.Jans.Count > 0) previa.Mostrar(sobre.App, sobre.Jans, Left + Centro(sobre)); else previa.Sumir(); };
         olho.Tick += (_, _) => Olhar();
@@ -230,7 +230,7 @@ class Gota : Window
     void Bater()
     {
         var a = DateTime.Now; var s = a.ToString("HH:mm");
-        LerTeclado(); hora.Trocar(s); horaSo.Trocar(s); data.Trocar(a.ToString("ddd d MMM").Replace(".", ""));
+        LerTeclado(); hora.Trocar(s); horaSo.Trocar(s); data.Trocar(a.ToString("ddd d MMM".Tr(), Lingua.Cultura).Replace(".", ""));
     }
 
     void LerEstado()
@@ -250,7 +250,7 @@ class Gota : Window
         if (a == null && Teclado.Todos().Length > 1 || a == tec) return; // janela que não informa: fica o último
         tec = a; bool ha = a != null, muda = ha != (teclado.Visibility == Visibility.Visible);
         tecIdioma.Trocar(a?.Idioma ?? ""); tecSo.Trocar(a?.Idioma ?? ""); tecQual.Trocar(a?.Qual ?? "");
-        teclado.ToolTip = ha ? a.Nome + ". Win+Espaço troca." : null; System.Windows.Automation.AutomationProperties.SetName(teclado, "Teclado: " + a?.Nome);
+        teclado.ToolTip = ha ? a.Nome + ". Win+Espaço troca.".Tr() : null; System.Windows.Automation.AutomationProperties.SetName(teclado, "Teclado: ".Tr() + a?.Nome);
         if (muda) { teclado.Visibility = tecSo.Visibility = ha ? Visibility.Visible : Visibility.Collapsed; Medir(); }
     }
 
@@ -426,7 +426,7 @@ class Gota : Window
         it.Marca.Background = ativo || it.Pisca ? T.Destaque : T.TextoSuave;
         Tingir(it, ativo || it.Pisca);
         it.Marca.Anima(WidthProperty, it.Jans.Count == 0 ? 0 : ativo ? 14 : it.Jans.Count > 1 ? 9 : 4, T.Medio);
-        System.Windows.Automation.AutomationProperties.SetName(it.Peca, it.App.Nome + (it.Jans.Count > 0 ? $", {it.Jans.Count} janela(s)" : ""));
+        System.Windows.Automation.AutomationProperties.SetName(it.Peca, it.App.Nome + (it.Jans.Count > 0 ? ", {0} janela(s)".Tr(it.Jans.Count) : ""));
         it.Peca.ToolTip = it.Jans.Count == 0 ? it.App.Nome : null;
     }
 
@@ -510,19 +510,19 @@ class Gota : Window
     public (string, Action) Fixacao(AppRef a)
     {
         var f = Config.Atual.Fixados ??= []; bool tem = f.Any(x => x.Id == a.Id);
-        return (tem ? "Desafixar da barra" : "Fixar na barra", () => { f.RemoveAll(x => x.Id == a.Id); if (!tem) f.Add(a); Config.Salvar(); Atualizar(); });
+        return (tem ? "Desafixar da barra".Tr() : "Fixar na barra".Tr(), () => { f.RemoveAll(x => x.Id == a.Id); if (!tem) f.Add(a); Config.Salvar(); Atualizar(); });
     }
 
     ContextMenu MenuDe(Item it)
     {
         var l = new List<(string, Action)>();
         foreach (var j in it.Jans) l.Add((j.Titulo, () => Ativar(j.H)));
-        l.Add((it.Jans.Count > 0 ? "Nova janela" : "Abrir", () => { Pular(it); Catalogo.Abrir(it.App); }));
+        l.Add((it.Jans.Count > 0 ? "Nova janela".Tr() : "Abrir".Tr(), () => { Pular(it); Catalogo.Abrir(it.App); }));
         if (!it.App.Id.StartsWith("janela:")) l.Add(Fixacao(it.App));
         int lugar = itens.IndexOf(it);
-        if (lugar > 0) l.Add(("Mover para a esquerda", () => { Trocar(it, -1); Guardar(); }));
-        if (lugar < itens.Count - 1) l.Add(("Mover para a direita", () => { Trocar(it, 1); Guardar(); }));
-        if (it.Jans.Count > 0) l.Add((it.Jans.Count == 1 ? "Fechar" : "Fechar todas", () => { foreach (var j in it.Jans) Janelas.Fechar(j.H, Ativar); }));
+        if (lugar > 0) l.Add(("Mover para a esquerda".Tr(), () => { Trocar(it, -1); Guardar(); }));
+        if (lugar < itens.Count - 1) l.Add(("Mover para a direita".Tr(), () => { Trocar(it, 1); Guardar(); }));
+        if (it.Jans.Count > 0) l.Add((it.Jans.Count == 1 ? "Fechar".Tr() : "Fechar todas".Tr(), () => { foreach (var j in it.Jans) Janelas.Fechar(j.H, Ativar); }));
         return U.Menu([.. l]);
     }
 
@@ -650,7 +650,7 @@ class Previa : Window
         var linha = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(T.Vao, T.Vao, 0, T.Vao) };
         foreach (var j in jans)
         {
-            var x = new Peca(U.Ico("\uE711", 11), "Fechar " + j.Titulo, () => { Janelas.Fechar(j.H, App.Gota.Ativar); Sumir(); }) { Width = Cab, Height = Cab };
+            var x = new Peca(U.Ico("\uE711", 11), "Fechar ".Tr() + j.Titulo, () => { Janelas.Fechar(j.H, App.Gota.Ativar); Sumir(); }) { Width = Cab, Height = Cab };
             var tit = U.Txt(j.Titulo, 13); tit.Margin = new(10, 0, 6, 0);
             var topo = new DockPanel { Height = Cab, Background = T.Tinta(T.PecaFundo) };
             DockPanel.SetDock(x, Dock.Right); topo.Children.Add(x); topo.Children.Add(tit);

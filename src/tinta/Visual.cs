@@ -77,7 +77,7 @@ static class Escrita
             y += Math.Max(zero.Height, g.Bounds.Bottom - zero.Y) + vao; // no Livro o 4 e o 7 descem da linha
         }
         y -= h * .012;
-        if (Tem("data")) { var x = d.Agora.ToString("dddd, d 'de' MMMM"); Em(G(char.ToUpper(x[0]) + x[1..], corpo, FontWeights.SemiBold), y, lado); y += corpo * 1.45; }
+        if (Tem("data")) { var x = d.Agora.ToString("dddd, d 'de' MMMM".Tr(), Lingua.Cultura); Em(G(char.ToUpper(x[0]) + x[1..], corpo, FontWeights.SemiBold), y, lado); y += corpo * 1.45; }
         if (Tem("tempo") && d.Tempo != "") Em(G(d.Tempo, corpo, FontWeights.Normal), y, lado);
 
         // Régua do mês: um número por dia, hoje num disco
@@ -98,7 +98,7 @@ static class Escrita
         void Linha(string s, FontWeight peso) { var f = Texto(s, T.Fonte.Source, peso, m); f.MaxTextWidth = w * .24; f.MaxLineCount = 6; f.Trimming = TextTrimming.CharacterEllipsis; f.TextAlignment = lado > 0 ? TextAlignment.Right : TextAlignment.Left; pe -= f.Height; dc.DrawText(f, new(lado > 0 ? w - margem - w * .24 : margem, pe)); }
         if (Tem("maquina") && d.Maquina is { } q)
         {
-            string[] nomes = ["Processador", "Memória", "Disco"]; double larg = h * .24;
+            string[] nomes = ["Processador".Tr(), "Memória".Tr(), "Disco".Tr()]; double larg = h * .24;
             for (int i = 2; i >= 0; i--)
             {
                 double x = lado > 0 ? w - margem - larg : margem; dc.PushOpacity(.4); dc.DrawRectangle(Brushes.White, null, new(x, pe - h * .003, larg, h * .0012)); dc.Pop();
@@ -184,7 +184,7 @@ static class Escrita
                 catch (Exception e) { ger = null; musica = ""; Registro.Nota("música na tinta: " + e.Message); } // sem o serviço de mídia, a hora continua andando
                 if (quais.Contains("maquina") && volta % 4 == 0) q = Maquina(ref oc, ref nu, ref us);
                 volta++;
-                var a = DateTime.Now; var tempo = Clima.Agora is { } c ? $"{c.Temp:0}° em {c.Cidade}, {Clima.Nome(c.Codigo).ToLower()}" : "";
+                var a = DateTime.Now; var tempo = Clima.Agora is { } c ? "{0:0}° em {1}, {2}".Tr(c.Temp, c.Cidade, Clima.Nome(c.Codigo).ToLower()) : "";
                 var d = new Dados(a, Config.Atual.Letra, quais, tempo, musica, Config.Atual.Nota ?? "", q);
                 string chave = $"{a:yyyyMMddHHmm}|{d.Letra}|{string.Join(",", quais)}|{tempo}|{musica}|{d.Nota}|{Papel.Semente}", km = q == null ? "" : string.Join(",", q);
                 // O número do processador muda toda hora: troca seco. O resto derrete.
